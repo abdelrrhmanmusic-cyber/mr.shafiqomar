@@ -1,8 +1,8 @@
-/* redeploy 2026-12-31: pick up new ADMIN_PASSWORD env value */
 /* ============================================================
    مشغل فيديوهات موقع مستر شفيق عمر
    بيدعم: يوتيوب · جوجل درايف · mp4/webm مباشر · HLS (.m3u8) · DASH (.mpd)
-   HLS/DASH بيتظبطوا بجودة تلقائية حسب سرعة النت + اختيار جودة يدوي.
+   كل التحكم جوه إطار الفيديو: تشغيل/إيقاف، شريط تقدم بالوقت،
+   زرار إعدادات فيه الجودة والسرعة. الشكل بألوان الموقع (أخضر وكريمي).
    ============================================================ */
 (function (global) {
   'use strict';
@@ -53,7 +53,279 @@
     return { youtube: 'يوتيوب', drive: 'جوجل درايف', file: 'ملف فيديو', hls: 'HLS', dash: 'DASH', link: 'لينك' }[type] || 'لينك';
   }
 
-  var current = null; // { type, hls, dash, video }
+  /* ================= الشكل ================= */
+  var STYLE_ID = 'sov-player-style';
+  var CSS = [
+    '.sov{position:absolute;inset:0;background:#000;overflow:hidden;user-select:none;-webkit-tap-highlight-color:transparent;font-family:inherit}',
+    '.sov video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:block}',
+    '.sov-big{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border:0;background:transparent;cursor:pointer;padding:0}',
+    '.sov-big svg{width:66px;height:66px;fill:rgba(243,236,220,.94);filter:drop-shadow(0 6px 18px rgba(0,0,0,.55));transition:transform .15s ease}',
+    '.sov-big:active svg{transform:scale(.94)}',
+    '.sov.sov-playing .sov-big{display:none}',
+    '.sov-ctrls{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:6px;padding:26px 10px 10px;direction:ltr;',
+    '  background:linear-gradient(to top,rgba(6,26,22,.94),rgba(6,26,22,.62) 55%,rgba(6,26,22,0));transition:opacity .22s ease,transform .22s ease}',
+    '.sov.sov-idle .sov-ctrls{opacity:0;transform:translateY(8px);pointer-events:none}',
+    '.sov.sov-idle{cursor:none}',
+    '.sov-btn{appearance:none;border:0;background:transparent;color:#F3ECDC;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;flex:0 0 auto;padding:0}',
+    '.sov-btn:hover{background:rgba(243,236,220,.14)}',
+    '.sov-btn:active{background:rgba(243,236,220,.22)}',
+    '.sov-btn svg{width:21px;height:21px;fill:currentColor;display:block}',
+    '.sov-time{color:#F3ECDC;font-size:12.5px;font-variant-numeric:tabular-nums;opacity:.92;min-width:38px;text-align:center;flex:0 0 auto;letter-spacing:.2px}',
+    '.sov-seek{position:relative;flex:1 1 auto;height:30px;display:flex;align-items:center;cursor:pointer;touch-action:none;margin:0 4px}',
+    '.sov-seek i{position:absolute;left:0;right:0;height:4px;border-radius:99px;background:rgba(243,236,220,.26);display:block}',
+    '.sov-seek i.sov-buf{background:rgba(243,236,220,.42)}',
+    '.sov-seek i.sov-fill{right:auto;width:0;background:#F3ECDC}',
+    '.sov-knob{position:absolute;width:14px;height:14px;border-radius:50%;background:#F3ECDC;box-shadow:0 0 0 4px rgba(18,61,61,.5);transform:translateX(-50%);left:0;pointer-events:none}',
+    '.sov-menu{position:absolute;right:8px;bottom:58px;min-width:186px;background:rgba(9,32,27,.98);border:1px solid rgba(243,236,220,.2);border-radius:14px;padding:6px;color:#F3ECDC;font-size:13.5px;direction:rtl;box-shadow:0 16px 34px rgba(0,0,0,.42);z-index:3}',
+    '.sov-menu[hidden]{display:none}',
+    '.sov-mi{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:transparent;border:0;color:inherit;font:inherit;padding:10px 10px;border-radius:9px;cursor:pointer;text-align:right}',
+    '.sov-mi:hover{background:rgba(243,236,220,.12)}',
+    '.sov-mi span{opacity:.7;font-size:12px}',
+    '.sov-mi.is-on{background:rgba(243,236,220,.16)}',
+    '.sov-tick{width:15px;height:15px;fill:#9FD3B8;opacity:0;flex:0 0 auto}',
+    '.sov-mi.is-on .sov-tick{opacity:1}',
+    '.sov-head{padding:6px 10px 4px;font-size:12px;opacity:.6}'
+  ].join('\n');
+
+  function ensureStyle() {
+    if (document.getElementById(STYLE_ID)) return;
+    var s = document.createElement('style');
+    s.id = STYLE_ID;
+    s.textContent = CSS;
+    document.head.appendChild(s);
+  }
+
+  var ICON = {
+    play: '<svg viewBox="0 0 24 24"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24"><path d="M7 4h3.2v16H7zM13.8 4H17v16h-3.2z"/></svg>',
+    gear: '<svg viewBox="0 0 24 24"><path d="M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5zm8.4 4.9.1-.9-.1-.9 1.7-1.3a.5.5 0 0 0 .12-.62l-1.6-2.76a.5.5 0 0 0-.6-.22l-2 .8a6.6 6.6 0 0 0-1.55-.9l-.3-2.12a.5.5 0 0 0-.5-.42h-3.2a.5.5 0 0 0-.5.42l-.3 2.12c-.56.22-1.08.52-1.55.9l-2-.8a.5.5 0 0 0-.6.22L4.48 9.68a.5.5 0 0 0 .12.62L6.3 11.6l-.1.9.1.9-1.7 1.3a.5.5 0 0 0-.12.62l1.6 2.76a.5.5 0 0 0 .6.22l2-.8c.47.38.99.68 1.55.9l.3 2.12a.5.5 0 0 0 .5.42h3.2a.5.5 0 0 0 .5-.42l.3-2.12c.56-.22 1.08-.52 1.55-.9l2 .8a.5.5 0 0 0 .6-.22l1.6-2.76a.5.5 0 0 0-.12-.62z"/></svg>',
+    full: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5v2H6v3zm11-5h5v5h-2V6h-3zM4 15h2v3h3v2H4zm14 3v-3h2v5h-5v-2z"/></svg>',
+    back: '<svg viewBox="0 0 24 24"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>'
+  };
+
+  function fmtTime(t) {
+    if (!isFinite(t) || t < 0) t = 0;
+    var s = Math.floor(t % 60), m = Math.floor((t / 60) % 60), h = Math.floor(t / 3600);
+    var mm = (h ? (m < 10 ? '0' + m : m) : m) + ':' + (s < 10 ? '0' + s : s);
+    return h ? h + ':' + mm : mm;
+  }
+
+  /* ================= المشغل ================= */
+  var current = null;
+
+  function Skin(container, video) {
+    ensureStyle();
+    var self = this;
+    this.wrap = document.createElement('div');
+    this.wrap.className = 'sov sov-idle';
+
+    this.big = document.createElement('button');
+    this.big.type = 'button';
+    this.big.className = 'sov-big';
+    this.big.setAttribute('aria-label', 'تشغيل');
+    this.big.innerHTML = ICON.play;
+
+    this.ctrls = document.createElement('div');
+    this.ctrls.className = 'sov-ctrls';
+    this.ctrls.innerHTML =
+      '<button type="button" class="sov-btn sov-play" aria-label="تشغيل/إيقاف">' + ICON.play + '</button>' +
+      '<span class="sov-time sov-cur">0:00</span>' +
+      '<div class="sov-seek" role="slider" aria-label="شريط التقدم" tabindex="0">' +
+        '<i class="sov-track"></i><i class="sov-buf"></i><i class="sov-fill"></i><span class="sov-knob"></span>' +
+      '</div>' +
+      '<span class="sov-time sov-dur">0:00</span>' +
+      '<button type="button" class="sov-btn sov-gear" aria-label="الإعدادات">' + ICON.gear + '</button>' +
+      '<button type="button" class="sov-btn sov-full" aria-label="ملء الشاشة">' + ICON.full + '</button>';
+
+    this.menu = document.createElement('div');
+    this.menu.className = 'sov-menu';
+    this.menu.hidden = true;
+    this.menu.innerHTML = '<div class="sov-menu-root"></div><div class="sov-menu-q" hidden></div><div class="sov-menu-s" hidden></div>';
+
+    this.wrap.appendChild(video);
+    this.wrap.appendChild(this.big);
+    this.wrap.appendChild(this.ctrls);
+    this.wrap.appendChild(this.menu);
+    container.appendChild(this.wrap);
+
+    this.video = video;
+    this.levels = null;
+    this.onPick = null;
+    this.qualityLabel = 'تلقائي';
+    this.speed = 1;
+
+    var playBtn = this.ctrls.querySelector('.sov-play');
+    var seek = this.ctrls.querySelector('.sov-seek');
+    var fill = seek.querySelector('.sov-fill');
+    var buf = seek.querySelector('.sov-buf');
+    var knob = seek.querySelector('.sov-knob');
+    var cur = this.ctrls.querySelector('.sov-cur');
+    var dur = this.ctrls.querySelector('.sov-dur');
+
+    function paint() {
+      var d = video.duration || 0, t = video.currentTime || 0;
+      var p = d ? Math.min(100, (t / d) * 100) : 0;
+      fill.style.width = p + '%';
+      knob.style.left = p + '%';
+      cur.textContent = fmtTime(t);
+      dur.textContent = d ? fmtTime(d) : '0:00';
+      try {
+        if (video.buffered && video.buffered.length) {
+          var end = video.buffered.end(video.buffered.length - 1);
+          buf.style.width = (d ? Math.min(100, (end / d) * 100) : 0) + '%';
+        }
+      } catch (e) {}
+    }
+    this.paint = paint;
+
+    function setPlayingUI(playing) {
+      self.wrap.classList.toggle('sov-playing', !!playing);
+      playBtn.innerHTML = playing ? ICON.pause : ICON.play;
+      playBtn.setAttribute('aria-label', playing ? 'إيقاف' : 'تشغيل');
+    }
+
+    var hideTimer = null;
+    function scheduleHide() {
+      clearTimeout(hideTimer);
+      if (video.paused) return;
+      hideTimer = setTimeout(function () {
+        if (!self.menu.hidden) return;
+        self.wrap.classList.add('sov-idle');
+      }, 2800);
+    }
+    this.show = function () {
+      self.wrap.classList.remove('sov-idle');
+      scheduleHide();
+    };
+
+    playBtn.addEventListener('click', function () { video.paused ? video.play() : video.pause(); self.show(); });
+    self.big.addEventListener('click', function () { video.play(); self.show(); });
+
+    video.addEventListener('play', function () { setPlayingUI(true); scheduleHide(); });
+    video.addEventListener('pause', function () { setPlayingUI(false); clearTimeout(hideTimer); self.wrap.classList.remove('sov-idle'); });
+    video.addEventListener('timeupdate', paint);
+    video.addEventListener('loadedmetadata', paint);
+    video.addEventListener('progress', paint);
+    video.addEventListener('ended', function () { setPlayingUI(false); self.wrap.classList.remove('sov-idle'); });
+
+    /* السحب على شريط التقدم — بيشتغل باللمس والماوس */
+    var dragging = false;
+    function ratio(e) {
+      var r = seek.getBoundingClientRect();
+      var x = (e.clientX != null ? e.clientX : 0) - r.left;
+      return Math.max(0, Math.min(1, r.width ? x / r.width : 0));
+    }
+    function seekTo(e) {
+      if (!video.duration) return;
+      video.currentTime = ratio(e) * video.duration;
+      paint();
+    }
+    seek.addEventListener('pointerdown', function (e) {
+      dragging = true;
+      try { seek.setPointerCapture(e.pointerId); } catch (err) {}
+      seekTo(e); self.show(); e.preventDefault();
+    });
+    seek.addEventListener('pointermove', function (e) { if (dragging) { seekTo(e); e.preventDefault(); } });
+    function endDrag() { dragging = false; scheduleHide(); }
+    seek.addEventListener('pointerup', endDrag);
+    seek.addEventListener('pointercancel', endDrag);
+    seek.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { video.currentTime = Math.min(video.duration || 0, video.currentTime + 5); }
+      if (e.key === 'ArrowLeft') { video.currentTime = Math.max(0, video.currentTime - 5); }
+    });
+
+    /* ملء الشاشة */
+    this.ctrls.querySelector('.sov-full').addEventListener('click', function () {
+      var el = self.wrap;
+      if (document.fullscreenElement) { document.exitFullscreen(); return; }
+      if (el.requestFullscreen) el.requestFullscreen();
+      else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+    });
+
+    /* زرار الإعدادات */
+    var gear = this.ctrls.querySelector('.sov-gear');
+    var rootBox = this.menu.querySelector('.sov-menu-root');
+    var qBox = this.menu.querySelector('.sov-menu-q');
+    var sBox = this.menu.querySelector('.sov-menu-s');
+
+    function closeMenu() { self.menu.hidden = true; scheduleHide(); }
+    this.closeMenu = closeMenu;
+
+    function showRoot() {
+      qBox.hidden = true; sBox.hidden = true; rootBox.hidden = false;
+      rootBox.innerHTML =
+        (self.levels && self.levels.length > 1
+          ? '<button type="button" class="sov-mi" data-go="q"><b>الجودة</b><span>' + self.qualityLabel + '</span></button>'
+          : '') +
+        '<button type="button" class="sov-mi" data-go="s"><b>السرعة</b><span>' + (self.speed === 1 ? 'عادي' : self.speed + '×') + '</span></button>';
+      rootBox.querySelectorAll('[data-go]').forEach(function (b) {
+        b.addEventListener('click', function () { b.dataset.go === 'q' ? showQuality() : showSpeed(); });
+      });
+    }
+
+    function showQuality() {
+      rootBox.hidden = true; sBox.hidden = true; qBox.hidden = false;
+      var items = [{ label: 'تلقائي (حسب سرعة النت)', i: -1 }].concat(
+        (self.levels || []).map(function (l, i) { return { label: l.label, i: i }; })
+      );
+      qBox.innerHTML = '<div class="sov-head">الجودة</div>' + items.map(function (it) {
+        return '<button type="button" class="sov-mi' + (it.i === self.qualityIndex ? ' is-on' : '') + '" data-q="' + it.i + '">' +
+          '<b>' + it.label + '</b><svg class="sov-tick" viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></button>';
+      }).join('');
+      qBox.querySelectorAll('[data-q]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var i = Number(b.dataset.q);
+          self.qualityIndex = i;
+          self.qualityLabel = i < 0 ? 'تلقائي' : (self.levels[i] ? self.levels[i].label : 'تلقائي');
+          if (self.onPick) self.onPick(i < 0 ? 'auto' : i);
+          showRoot();
+        });
+      });
+    }
+
+    function showSpeed() {
+      rootBox.hidden = true; qBox.hidden = true; sBox.hidden = false;
+      var speeds = [0.5, 0.75, 1, 1.25, 1.5, 2];
+      sBox.innerHTML = '<div class="sov-head">السرعة</div>' + speeds.map(function (v) {
+        return '<button type="button" class="sov-mi' + (v === self.speed ? ' is-on' : '') + '" data-s="' + v + '">' +
+          '<b>' + (v === 1 ? 'عادي' : v + '×') + '</b><svg class="sov-tick" viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></button>';
+      }).join('');
+      sBox.querySelectorAll('[data-s]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var v = Number(b.dataset.s);
+          self.speed = v;
+          video.playbackRate = v;
+          showRoot();
+        });
+      });
+    }
+
+    gear.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (self.menu.hidden) { self.menu.hidden = false; showRoot(); self.wrap.classList.remove('sov-idle'); clearTimeout(hideTimer); }
+      else closeMenu();
+    });
+    this.menu.addEventListener('click', function (e) { e.stopPropagation(); });
+
+    /* نقرة على الفيديو: تظهر التحكم، ولو ظاهرة بتوقف/تشغل */
+    this.wrap.addEventListener('click', function (e) {
+      if (e.target.closest('.sov-ctrls') || e.target.closest('.sov-menu') || e.target.closest('.sov-big')) return;
+      if (self.wrap.classList.contains('sov-idle')) { self.show(); return; }
+      video.paused ? video.play() : video.pause();
+      self.show();
+    });
+    this.wrap.addEventListener('pointermove', function () { self.show(); });
+
+    setPlayingUI(false);
+    paint();
+  }
+
+  Skin.prototype.setLevels = function (levels, onPick) {
+    this.levels = levels || [];
+    this.onPick = onPick || null;
+    this.qualityIndex = -1;
+    this.qualityLabel = 'تلقائي';
+  };
 
   function destroy() {
     if (!current) return;
@@ -63,44 +335,17 @@
     current = null;
   }
 
-  /* ===== واجهة اختيار الجودة ===== */
-  function QualityBar(host) {
-    this.host = host;
-    this.render([]);
-  }
-  QualityBar.prototype.render = function (levels, activeIndex, onPick) {
-    if (!this.host) return;
-    if (!levels || levels.length < 2) { this.host.hidden = true; this.host.innerHTML = ''; return; }
-    this.host.hidden = false;
-    var self = this;
-    this.host.innerHTML =
-      '<span class="qbar-label">الجودة</span>' +
-      '<select class="qbar-select" aria-label="اختيار جودة الفيديو">' +
-      '<option value="auto">تلقائي (حسب سرعة النت)</option>' +
-      levels.map(function (l, i) {
-        return '<option value="' + i + '"' + (activeIndex === i ? ' selected' : '') + '>' + l.label + '</option>';
-      }).join('') +
-      '</select>';
-    this.host.querySelector('select').addEventListener('change', function (e) {
-      var v = e.target.value;
-      onPick(v === 'auto' ? 'auto' : Number(v));
-    });
-  };
-
-  /* ===== التشغيل ===== */
   function mount(container, item, opts) {
     opts = opts || {};
-    var qbar = new QualityBar(opts.qualityHost || null);
+    if (opts.qualityHost) { opts.qualityHost.hidden = true; opts.qualityHost.innerHTML = ''; }
     var info = detect(item.url, item.provider);
     destroy();
     container.innerHTML = '';
 
     if (info.type === 'youtube' || info.type === 'drive') {
-      // يوتيوب/درايف عندهم مشغلهم بجوداتهم التلقائية
       container.innerHTML = '<iframe src="' + info.src + '" title="' + escapeAttr(item.title || 'فيديو') +
         '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" ' +
         'allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
-      qbar.render([]);
       current = { type: info.type };
       return { type: info.type, label: label(info.type) };
     }
@@ -109,41 +354,38 @@
       container.innerHTML = '<div class="player-state"><b>' + escapeHtml(item.title || 'فيديو') +
         '</b><span>الفيديو ده متخزن على لينك خارجي مش ملف مباشر.</span>' +
         '<a class="btn btn-primary" href="' + escapeAttr(info.src) + '" target="_blank" rel="noopener">افتح الفيديو</a></div>';
-      qbar.render([]);
       current = { type: 'link' };
       return { type: 'link', label: label('link') };
     }
 
-    // فيديو مباشر / HLS / DASH
     var video = document.createElement('video');
-    video.controls = true;
+    video.controls = false;
     video.playsInline = true;
     video.setAttribute('playsinline', '');
     video.setAttribute('webkit-playsinline', '');
     video.preload = 'metadata';
-    container.appendChild(video);
+
+    var skin = new Skin(container, video);
 
     if (info.type === 'file') {
       video.src = info.src;
-      current = { type: 'file', video: video };
-      qbar.render([]); // جودة واحدة → مفيش اختيار
+      current = { type: 'file', video: video, skin: skin };
       return { type: 'file', label: label('file') };
     }
 
     if (info.type === 'hls') {
-      // بنفضّل hls.js لو المتصفح بيدعم MSE، لأنه اللي بيوفر اختيار الجودة والتبديل التلقائي.
-      // على سفاري/آيفون (مفيش MSE) بنسيب المشغل الأصلي يشتغل، وهو بيدير الجودات بنفسه.
+      // hls.js لو المتصفح بيدعم MSE (فيه اختيار جودة)، وإلا المشغل الأصلي على آيفون
       loadScript(HLS_CDN).then(function () {
         if (!global.Hls || !global.Hls.isSupported()) { video.src = info.src; return; }
         var hls = new global.Hls({ enableWorker: true, lowLatencyMode: false, capLevelToPlayerSize: false });
         hls.loadSource(info.src);
         hls.attachMedia(video);
-        current = { type: 'hls', video: video, hls: hls };
+        current = { type: 'hls', video: video, hls: hls, skin: skin };
         hls.on(global.Hls.Events.MANIFEST_PARSED, function () {
           var levels = levelLabels((hls.levels || []).map(function (l) {
             return { h: l.height || 0, b: Math.round((l.bitrate || 0) / 1000) };
           }));
-          qbar.render(levels, -1, function (pick) {
+          skin.setLevels(levels, function (pick) {
             if (pick === 'auto') { hls.currentLevel = -1; hls.nextLevel = -1; }
             else { hls.currentLevel = pick; }
           });
@@ -154,9 +396,7 @@
             else if (data.type === 'mediaError') hls.recoverMediaError();
           }
         });
-      }).catch(function () {
-        video.src = info.src;
-      });
+      }).catch(function () { video.src = info.src; });
       return { type: 'hls', label: label('hls') };
     }
 
@@ -166,14 +406,14 @@
         var player = global.dashjs.MediaPlayer().create();
         player.initialize(video, info.src, false);
         player.updateSettings({ streaming: { abr: { autoSwitchBitrate: { video: true, audio: true } } } });
-        current = { type: 'dash', video: video, dash: player };
+        current = { type: 'dash', video: video, dash: player, skin: skin };
         player.on(global.dashjs.MediaPlayer.events.STREAM_INITIALIZED, function () {
           var list = [];
           try { list = player.getBitrateInfoListFor('video') || []; } catch (e) { list = []; }
           var levels = levelLabels(list.map(function (b) {
             return { h: b.height || 0, b: Math.round((b.bitrate || 0) / 1000) };
           }));
-          qbar.render(levels, -1, function (pick) {
+          skin.setLevels(levels, function (pick) {
             if (pick === 'auto') {
               player.updateSettings({ streaming: { abr: { autoSwitchBitrate: { video: true } } } });
               try { player.setAutoSwitchQualityFor('video', true); } catch (e) {}
@@ -183,9 +423,7 @@
             }
           });
         });
-      }).catch(function () {
-        video.src = info.src;
-      });
+      }).catch(function () { video.src = info.src; });
       return { type: 'dash', label: label('dash') };
     }
 
