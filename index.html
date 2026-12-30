@@ -455,19 +455,11 @@ html[data-theme="dark"] .car-btn:hover{color:#F3C6A4}
 /* السهم راكب على حرف الكارت، في نص ارتفاعه: يمين (رجوع) على اليمين، شمال (التالي) على الشمال */
 .car-prev{inset-inline-start:var(--ao,2px)}
 .car-next{inset-inline-end:var(--ao-end,2px)}
-/* تدرّج شفافية بلون خلفية الصفحة على طرفي الكاروسيل عشان القطع ميبانش وقت التقليب */
-.carousel::before,.carousel::after{
-  content:"";position:absolute;z-index:7;pointer-events:none;
-  top:var(--row-top,0);height:var(--row-h,100%);width:12px;
-}
-.carousel::before{left:0;background:linear-gradient(to right, var(--bg) 0%, var(--bg) 34%, rgba(0,0,0,0) 100%)}
-.carousel::after{right:0;background:linear-gradient(to left, var(--bg) 0%, var(--bg) 34%, rgba(0,0,0,0) 100%)}
 .dots{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap}
 .carousel > .dots{margin-top:14px}
 @media (max-width:1199px){
   .car-btn{width:38px;height:38px}
   .car-btn svg{width:38px;height:38px}
-  .carousel::before,.carousel::after{width:12px}
 }
 .dot{width:7px;height:7px;border-radius:50%;background:#BFBAB1;transition:background .2s, transform .2s}
 .dot.is-active{background:var(--accent);transform:scale(1.35)}
@@ -536,7 +528,6 @@ html[data-theme="dark"] .meta-pill.grade{background:rgba(229,197,122,.10)}
   .courses > .course-card{flex:0 0 100%}
   .car-btn{width:34px;height:34px}
   .car-btn svg{width:34px;height:34px;stroke-width:2.2}
-  .carousel::before,.carousel::after{width:14px}
 }
 
 /* ============ ليه مستر شفيق عمر ============ */
