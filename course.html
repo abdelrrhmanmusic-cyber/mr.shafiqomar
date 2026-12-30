@@ -1036,7 +1036,7 @@ $('#buyBtn').addEventListener('click', () => {
     return;
   }
   try {
-    const r = await fetch(API_BASE + '/api/course?id=' + encodeURIComponent(courseId));
+    const r = await fetch(API_BASE + '/api/courses?id=' + encodeURIComponent(courseId));
     const d = await r.json();
     if (!d || !d.ok || !d.course){
       statePanel('<b>مش لاقي الكورس ده</b><span>يمكن الكورس اتشال أو اللينك مش صح.</span><a class="btn btn-primary" href="index.html#courses">كل الكورسات</a>');
