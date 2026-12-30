@@ -867,12 +867,12 @@ html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="s
       <div>
         <span class="eyebrow">الباقات الشهرية</span>
         <h2>باقات الاشتراك</h2>
-        <p id="pkgGradeSub">الباقات بتتغير من صف لصف — دي باقات أولى ابتدائي.</p>
+        <p id="pkgGradeSub">الباقات بتتغير من صف لصف — دي باقات رابعة ابتدائي.</p>
       </div>
       <div class="pkg-picker">
         <button class="picker-btn" id="pkgGradeBtn" aria-haspopup="true" aria-expanded="false" aria-controls="pkgGradeMenu">
           <span class="picker-ico" id="pkgPickerIco"></span>
-          <span class="picker-label"><small>باقات الصف</small><b id="pkgGradeLabel">الصف الأول الابتدائي</b></span>
+          <span class="picker-label"><small>باقات الصف</small><b id="pkgGradeLabel">الصف الرابع الابتدائي</b></span>
           <span class="picker-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9.5 6 6 6-6"/></svg></span>
         </button>
         <div class="stage-menu pkg-menu" id="pkgGradeMenu" role="menu" hidden></div>
@@ -942,22 +942,32 @@ function pkgSet(base){
 }
 
 const STAGES = [
-  { id:'primary', name:'المرحلة الابتدائية', desc:'من الصف الأول إلى الصف السادس الابتدائي', icon:'book',
+  { id:'primary', name:'المرحلة الابتدائية', desc:'رابعة وخامسة وسادسة ابتدائي', icon:'book',
     grades:[
-      {id:'g1', num:'١', name:'الصف الأول الابتدائي', short:'أولى ابتدائي', packages:pkgSet(249)},
-      {id:'g2', num:'٢', name:'الصف الثاني الابتدائي', short:'ثانية ابتدائي', packages:pkgSet(249)},
-      {id:'g3', num:'٣', name:'الصف الثالث الابتدائي', short:'ثالثة ابتدائي', packages:pkgSet(269)},
       {id:'g4', num:'٤', name:'الصف الرابع الابتدائي', short:'رابعة ابتدائي', packages:pkgSet(279)},
       {id:'g5', num:'٥', name:'الصف الخامس الابتدائي', short:'خامسة ابتدائي', packages:pkgSet(289)},
       {id:'g6', num:'٦', name:'الصف السادس الابتدائي', short:'سادسة ابتدائي', packages:pkgSet(299)}
     ]},
-  { id:'prep', name:'المرحلة الإعدادية', desc:'من الصف الأول إلى الصف الثالث الإعدادي', icon:'cap',
+  { id:'prep', name:'المرحلة الإعدادية العامة', desc:'أولى وتانية وتالتة إعدادي عام', icon:'cap',
     grades:[
-      {id:'p1', num:'١', name:'الصف الأول الإعدادي', short:'أولى إعدادي', packages:pkgSet(349)},
-      {id:'p2', num:'٢', name:'الصف الثاني الإعدادي', short:'ثانية إعدادي', packages:pkgSet(349)},
-      {id:'p3', num:'٣', name:'الصف الثالث الإعدادي', short:'ثالثة إعدادي', packages:pkgSet(379)}
+      {id:'p1', num:'١', name:'أولى إعدادي عام', short:'أولى إعدادي عام', packages:pkgSet(349)},
+      {id:'p2', num:'٢', name:'تانية إعدادي عام', short:'تانية إعدادي عام', packages:pkgSet(349)},
+      {id:'p3', num:'٣', name:'تالتة إعدادي عام', short:'تالتة إعدادي عام', packages:pkgSet(379)}
+    ]},
+  { id:'prep_azhar', name:'المرحلة الإعدادية الأزهرية', desc:'أولى وتانية وتالتة إعدادي أزهر', icon:'cap',
+    grades:[
+      {id:'a1', num:'١', name:'أولى إعدادي أزهر', short:'أولى إعدادي أزهر', packages:pkgSet(349)},
+      {id:'a2', num:'٢', name:'تانية إعدادي أزهر', short:'تانية إعدادي أزهر', packages:pkgSet(349)},
+      {id:'a3', num:'٣', name:'تالتة إعدادي أزهر', short:'تالتة إعدادي أزهر', packages:pkgSet(379)}
     ]}
 ];
+
+/* صفوف قديمة مش في القائمة دلوقتي — بنسيب ليبلها عشان الحسابات والكورسات القديمة تفضل تتعرض */
+const LEGACY_GRADES = {
+  g1:{num:'١', name:'الصف الأول الابتدائي', short:'أولى ابتدائي'},
+  g2:{num:'٢', name:'الصف الثاني الابتدائي', short:'ثانية ابتدائي'},
+  g3:{num:'٣', name:'الصف الثالث الابتدائي', short:'ثالثة ابتدائي'}
+};
 
 const COURSES = [
   {id:'c1',  title:'كورس اللغة العربية',              grade:'g1', term:'الترم الأول',  subject:'اللغة العربية', price:250, oldPrice:350},
@@ -980,7 +990,9 @@ const COVERS = {"c1": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 8
 /* ============ helpers ============ */
 const $ = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
-const gradeById = id => STAGES.flatMap(s => s.grades).find(g => g.id === id);
+const gradeById = id => STAGES.flatMap(s => s.grades).find(g => g.id === id) || LEGACY_GRADES[id] || {num:'', name:id, short:id};
+const ACTIVE_GRADES = new Set(STAGES.flatMap(s => s.grades.map(g => g.id)));
+const liveCourses = () => COURSES.filter(c => ACTIVE_GRADES.has(c.grade));
 const stageOfGrade = id => STAGES.find(s => s.grades.some(g => g.id === id));
 const fmt = n => n.toLocaleString('ar-EG');
 
@@ -1000,7 +1012,7 @@ const ICONS = {
 };
 
 /* ============ state ============ */
-let state = { stage:'primary', grade:null, pkgGrade:'g1' };
+let state = { stage:'primary', grade:null, pkgGrade:'g4' };
 
 /* ============ render: stages + grade dropdown ============ */
 function renderStages(){
@@ -1110,7 +1122,7 @@ function courseCard(c){
 }
 
 function renderCourses(){
-  const list = state.grade ? COURSES.filter(c => c.grade === state.grade) : COURSES;
+  const list = state.grade ? COURSES.filter(c => c.grade === state.grade) : liveCourses();
   $('#coursesTitle').textContent = state.grade ? 'كورسات ' + gradeById(state.grade).name : 'كورسات اللغة العربية';
   $('#coursesSub').textContent = state.grade
     ? 'كل كورسات هذا الصف في مكان واحد — اضغط على الكورس لعرض تفاصيله.'
@@ -1417,14 +1429,14 @@ function searchAll(q){
   q = q.trim();
   const out = {teachers:[], stages:[], grades:[], courses:[]};
   if (!q) {
-    out.courses = COURSES.slice(0,4);
+    out.courses = liveCourses().slice(0,4);
     return out;
   }
   const hit = t => t.toLowerCase().includes(q.toLowerCase());
   out.teachers = TEACHERS.filter(t => hit(t.name) || hit(t.subject));
   out.stages = STAGES.filter(s => hit(s.name) || s.grades.some(g => hit(g.name) || hit(g.short)));
   out.grades = STAGES.flatMap(s => s.grades).filter(g => hit(g.name) || hit(g.short));
-  out.courses = COURSES.filter(c => hit(c.title) || hit(c.subject) || hit(c.term) || hit(gradeById(c.grade).name));
+  out.courses = liveCourses().filter(c => hit(c.title) || hit(c.subject) || hit(c.term) || hit(gradeById(c.grade).name));
   return out;
 }
 function renderSearch(q){

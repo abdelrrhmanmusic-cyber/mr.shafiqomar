@@ -860,10 +860,11 @@ applyTheme(savedTheme);
 $('#themeToggle').addEventListener('click', () => applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
 
 /* ===== الحسابات ===== */
-const STAGE_NAMES = { primary: 'ابتدائي', prep: 'إعدادي' };
+const STAGE_NAMES = { primary: 'ابتدائي', prep: 'إعدادي عام', prep_azhar: 'إعدادي أزهر' };
 const GRADE_NAMES = {
   g1:'الأول الابتدائي', g2:'الثاني الابتدائي', g3:'الثالث الابتدائي', g4:'الرابع الابتدائي', g5:'الخامس الابتدائي', g6:'السادس الابتدائي',
-  p1:'الأول الإعدادي', p2:'الثاني الإعدادي', p3:'الثالث الإعدادي'
+  p1:'أولى إعدادي عام', p2:'تانية إعدادي عام', p3:'تالتة إعدادي عام',
+  a1:'أولى إعدادي أزهر', a2:'تانية إعدادي أزهر', a3:'تالتة إعدادي أزهر'
 };
 const KEY = 'so-admin-token';
 
