@@ -56,8 +56,8 @@ async function insertAccount(acc) {
     return acc;
   }
   await d1(
-    'INSERT INTO accounts (id, name, stage, grade, phone, password_hash, created_at, last_login) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    [acc.id, acc.name, acc.stage, acc.grade, acc.phone, acc.password_hash, acc.created_at, acc.last_login || null]
+    'INSERT INTO accounts (id, name, stage, grade, phone, gender, password_hash, created_at, last_login) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [acc.id, acc.name, acc.stage, acc.grade, acc.phone, acc.gender || null, acc.password_hash, acc.created_at, acc.last_login || null]
   );
   return acc;
 }
@@ -76,10 +76,10 @@ async function listAccounts(limit) {
     return [...mem.values()]
       .sort((a, b) => b.created_at - a.created_at)
       .slice(0, max)
-      .map(({ id, name, stage, grade, phone, created_at, last_login }) => ({ id, name, stage, grade, phone, created_at, last_login }));
+      .map(({ id, name, stage, grade, phone, gender, created_at, last_login }) => ({ id, name, stage, grade, phone, gender, created_at, last_login }));
   }
   return d1(
-    'SELECT id, name, stage, grade, phone, created_at, last_login FROM accounts ORDER BY created_at DESC LIMIT ?',
+    'SELECT id, name, stage, grade, phone, gender, created_at, last_login FROM accounts ORDER BY created_at DESC LIMIT ?',
     [max]
   );
 }

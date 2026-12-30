@@ -33,11 +33,13 @@ module.exports = async function handler(req, res) {
   const grade = String(body.grade || '').trim();
   const phone = normalizePhone(body.phone);
   const password = String(body.password || '');
+  const gender = String(body.gender || '').trim();
 
   if (name.length < 3) return res.status(400).json({ error: 'bad_name' });
   if (!stage || !grade) return res.status(400).json({ error: 'bad_grade' });
   if (!phone) return res.status(400).json({ error: 'bad_phone' });
   if (password.length < 6) return res.status(400).json({ error: 'weak_password' });
+  if (gender !== 'male' && gender !== 'female') return res.status(400).json({ error: 'bad_gender' });
 
   try {
     const existing = await store.findByPhone(phone);
@@ -45,7 +47,7 @@ module.exports = async function handler(req, res) {
 
     const acc = {
       id: auth.newId(),
-      name, stage, grade, phone,
+      name, stage, grade, phone, gender,
       password_hash: auth.hashPassword(password),
       created_at: Date.now(),
       last_login: Date.now()
@@ -54,7 +56,7 @@ module.exports = async function handler(req, res) {
     const token = auth.signToken({ sub: acc.id, phone: acc.phone }, 30 * 24 * 3600 * 1000);
     return res.status(200).json({
       ok: true, token,
-      account: { id: acc.id, name, stage, grade, phone, createdAt: acc.created_at }
+      account: { id: acc.id, name, stage, grade, phone, gender, createdAt: acc.created_at }
     });
   } catch (e) {
     console.error('register failed', e.message, e.detail || '');
