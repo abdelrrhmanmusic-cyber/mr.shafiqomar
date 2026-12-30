@@ -645,10 +645,11 @@ html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="s
 .acct-id b{font-family:var(--font-head);font-size:16px;line-height:1.4;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acct-id span{font-size:13px;color:var(--muted);direction:ltr;font-variant-numeric:tabular-nums}
 .acct-id:hover b{color:var(--accent)}
+.acct-list{padding:10px 12px 0;display:flex;flex-direction:column;gap:4px}
 .acct-foot{margin-top:auto;padding:12px;border-top:1px solid var(--line-soft);display:flex;flex-direction:column;gap:4px}
-.acct-foot a,.acct-foot button{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;font-family:inherit;font-size:14.5px;font-weight:600;color:var(--text);text-decoration:none;background:transparent;border:0;cursor:pointer;text-align:start;width:100%}
-.acct-foot a:hover,.acct-foot button:hover{background:var(--chip)}
-.acct-foot svg{width:19px;height:19px;flex:0 0 auto}
+.acct-foot a,.acct-foot button,.acct-list a{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;font-family:inherit;font-size:14.5px;font-weight:600;color:var(--text);text-decoration:none;background:transparent;border:0;cursor:pointer;text-align:start;width:100%}
+.acct-foot a:hover,.acct-foot button:hover,.acct-list a:hover{background:var(--chip)}
+.acct-foot svg,.acct-list svg{width:19px;height:19px;flex:0 0 auto}
 .acct-foot .logout{color:#B4462F}
 
 /* ================= صفحات الحساب ================= */
@@ -767,12 +768,19 @@ function saveSession(a){ try { localStorage.setItem(SESSION_KEY, JSON.stringify(
 function clearSession(){ try { localStorage.removeItem(SESSION_KEY); localStorage.removeItem(TOKEN_KEY); } catch(e){} }
 function token(){ try { return localStorage.getItem(TOKEN_KEY) || ''; } catch(e){ return ''; } }
 
+const STAGE_AR = { primary: 'المرحلة الابتدائية', prep: 'المرحلة الإعدادية' };
+const GRADE_AR = {
+  g1: 'الصف الأول الابتدائي', g2: 'الصف الثاني الابتدائي', g3: 'الصف الثالث الابتدائي',
+  g4: 'الصف الرابع الابتدائي', g5: 'الصف الخامس الابتدائي', g6: 'الصف السادس الابتدائي',
+  p1: 'الصف الأول الإعدادي', p2: 'الصف الثاني الإعدادي', p3: 'الصف الثالث الإعدادي'
+};
+
 function paint(acc){
   const av = $('#accAvatar'); if (av) av.src = acc.gender === 'female' ? AVATAR.female : AVATAR.male;
   $('#accName').textContent = acc.name || '—';
   $('#accPhone').textContent = acc.phone ? ('+' + acc.phone) : '';
   const g = $('#accGrade');
-  const parts = [acc.grade, acc.stage].filter(Boolean);
+  const parts = [GRADE_AR[acc.grade] || acc.grade, STAGE_AR[acc.stage] || acc.stage].filter(Boolean);
   g.textContent = parts.join(' · ');
 }
 
