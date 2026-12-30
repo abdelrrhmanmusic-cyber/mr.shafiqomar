@@ -5,6 +5,15 @@
      WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID (لما رقم واتساب يتسجل)
 */
 window.SO_CONFIG = {
-  apiBase: '',        // سيبه فاضي = نفس الدومين
+  apiBase: (function () {
+    // دومين المعاينة على Vercel (زي mrshafiqomar-git-account-ui-my-little-reader.vercel.app)
+    // مالوش متغيرات البيئة بتاعة قاعدة البيانات، فبنكلم الـ API الحقيقي على دومين الموقع.
+    try {
+      if (/-my-little-reader\.vercel\.app$/.test(location.hostname)) {
+        return 'https://mrshafiqomar.vercel.app';
+      }
+    } catch (e) {}
+    return '';        // فاضي = نفس الدومين
+  })(),
   siteName: 'منصة مستر شفيق عمر'
 };
