@@ -120,7 +120,7 @@ h1,h2,h3,h4{font-family:var(--font-head);font-weight:700;line-height:1.4;margin:
 }
 .header-inner{height:100%;display:flex;align-items:center;gap:18px}
 .brand{display:flex;align-items:center;gap:12px;min-width:0}
-.brand img{height:46px;width:auto}
+.brand img{height:46px;width:auto;max-width:180px}
 .brand-text{display:flex;flex-direction:column;line-height:1.25;border-right:1px solid var(--line);padding-right:12px}
 .brand-text strong{font-family:var(--font-head);font-size:15px;font-weight:700}
 .brand-text span{font-size:11.5px;color:var(--muted)}
@@ -184,7 +184,7 @@ html[data-theme="dark"] .theme-switch .ts-moon{display:block}
   .m-header .icon-btn:hover{background:var(--chip)}
   .m-header .icon-btn svg{width:19px;height:19px}
   .m-brand{display:flex;justify-content:center}
-  .m-brand img{height:38px;width:auto}
+  .m-brand img{height:38px;width:auto;max-width:120px}
   .hamburger{display:inline-flex;flex-direction:column;justify-content:center;align-items:center}
 }
 
@@ -202,7 +202,7 @@ html[data-theme="dark"] .theme-switch .ts-moon{display:block}
 }
 .drawer.is-open{transform:translateX(0)}
 .drawer-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line-soft)}
-.drawer-head img{height:36px;width:auto}
+.drawer-head img{height:36px;width:auto;max-width:140px}
 .drawer-body{padding:14px 14px 24px;overflow:auto;flex:1}
 .drawer-nav{display:flex;flex-direction:column;gap:2px}
 .drawer-nav a{
@@ -264,7 +264,8 @@ html[data-theme="dark"] .theme-switch .ts-moon{display:block}
   opacity:.9;
 }
 .hero-inner{position:relative;text-align:center;max-width:780px;margin:0 auto}
-.hero-logo{height:152px;width:auto;margin:0 auto 20px;filter:drop-shadow(0 10px 24px rgba(18,61,51,.14))}
+.hero-logo{height:auto;width:195px;max-width:100%;margin:0 auto 20px;filter:drop-shadow(0 10px 24px rgba(18,61,51,.14))}
+@media (min-width:981px){.hero-logo{width:270px}}
 html[data-theme="dark"] .hero-logo{filter:drop-shadow(0 10px 26px rgba(0,0,0,.45))}
 .hero h1{font-size:clamp(26px,4.6vw,42px);font-weight:700;letter-spacing:-.2px}
 .hero h1 .accent{color:var(--gold-ink)}
@@ -594,7 +595,7 @@ html[data-theme="dark"] .meta-pill.grade{background:rgba(229,197,122,.10)}
 .site-footer{background:var(--green-800);color:var(--cream);padding:52px 0 26px;margin-top:0}
 html[data-theme="dark"] .site-footer{background:#071410;border-top:1px solid var(--line)}
 .footer-top{display:flex;justify-content:space-between;gap:34px;flex-wrap:wrap;align-items:flex-start}
-.footer-brand img{height:52px;margin-bottom:14px}
+.footer-brand img{height:52px;width:auto;max-width:180px;margin-bottom:14px}
 .footer-brand p{margin:0;color:rgba(245,239,223,.72);font-size:13.5px;max-width:320px;line-height:1.9}
 .footer-cols{display:flex;gap:56px;flex-wrap:wrap}
 .footer-col h4{font-family:var(--font-head);font-size:13px;font-weight:700;color:var(--gold-soft);margin-bottom:14px;letter-spacing:.03em}
@@ -620,6 +621,36 @@ html[data-theme="dark"] .site-footer{background:#071410;border-top:1px solid var
 }
 .toast.is-visible{opacity:1;transform:translate(-50%,0)}
 html[data-theme="dark"] .toast{background:var(--surface-2);border:1px solid var(--line);color:var(--text)}
+/* ============ Account (logged in) ============ */
+.acct-btn{display:none;width:40px;height:40px;padding:0;border-radius:50%;border:1.5px solid var(--line);background:var(--surface-2);overflow:hidden;cursor:pointer;align-items:center;justify-content:center;flex:0 0 auto;transition:border-color .18s}
+.acct-btn img{width:100%;height:100%;object-fit:cover;display:block}
+.acct-btn:hover{border-color:var(--accent)}
+html.is-auth .acct-btn{display:inline-flex}
+html.is-auth .header-actions .btn-ghost,html.is-auth .header-actions .btn-primary{display:none}
+html.is-auth .hero-actions .btn-ghost,html.is-auth .hero-actions .btn-primary{display:none}
+html.is-auth .drawer-auth{display:none}
+html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="signup.html"]{display:none}
+@media (max-width:980px){.m-header .acct-btn{width:36px;height:36px}}
+.acct-drawer{
+  position:fixed;top:0;bottom:0;left:0;right:auto;width:min(84vw,330px);z-index:90;
+  background:var(--surface);border-inline-end:1px solid var(--line);
+  transform:translateX(-102%);transition:transform .34s var(--ease);
+  display:flex;flex-direction:column;box-shadow:var(--shadow-lg);
+}
+.acct-drawer.is-open{transform:translateX(0)}
+@media (min-width:900px){.acct-drawer{width:min(30vw,360px)}}
+.acct-head{display:flex;align-items:center;gap:12px;padding:18px 16px;border-bottom:1px solid var(--line-soft)}
+.acct-head .av{width:54px;height:54px;border-radius:50%;border:1.5px solid var(--line);flex:0 0 auto;display:block;background:var(--surface-2)}
+.acct-id{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;flex:1;text-decoration:none}
+.acct-id b{font-family:var(--font-head);font-size:16px;line-height:1.4;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acct-id span{font-size:13px;color:var(--muted);direction:ltr;font-variant-numeric:tabular-nums}
+.acct-id:hover b{color:var(--accent)}
+.acct-list{padding:10px 12px 0;display:flex;flex-direction:column;gap:4px}
+.acct-foot{margin-top:auto;padding:12px;border-top:1px solid var(--line-soft);display:flex;flex-direction:column;gap:4px}
+.acct-foot a,.acct-foot button,.acct-list a{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;font-family:inherit;font-size:14.5px;font-weight:600;color:var(--text);text-decoration:none;background:transparent;border:0;cursor:pointer;text-align:start;width:100%}
+.acct-foot a:hover,.acct-foot button:hover,.acct-list a:hover{background:var(--chip)}
+.acct-foot svg,.acct-list svg{width:19px;height:19px;flex:0 0 auto}
+.acct-foot .logout{color:#B4462F}
 
 /* ================= صفحة إنشاء الحساب ================= */
 .auth-page{min-height:100dvh;display:flex;flex-direction:column;background:var(--bg)}
@@ -1025,6 +1056,7 @@ $('#regForm').addEventListener('submit', async e => {
     const d = await r.json().catch(() => ({}));
     if (d && d.ok){
       try { localStorage.setItem(SESSION_KEY, JSON.stringify(d.account)); } catch (e2) {}
+      try { if (d.token) localStorage.setItem('so-token', d.token); } catch (e2) {}
       showStep('done');
       const t = $('#doneText'); if (t && d.account) t.textContent = 'أهلاً ' + d.account.name + '، تم إنشاء حسابك وتسجيل دخولك تلقائيًا.';
       return;
