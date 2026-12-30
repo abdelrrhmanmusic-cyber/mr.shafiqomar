@@ -997,7 +997,7 @@ function renderVideos(){
   playlistEl.innerHTML = VIDEOS.map((v, i) => `
     <button class="pl-item ${i === 0 ? 'is-active' : ''}" type="button" data-i="${i}">
       <span class="pl-num">${fmt(i + 1)}</span>
-      <span class="pl-txt"><b>${esc(v.title || ('حصة ' + fmt(i + 1)))}</b><small>${esc(v.provider === 'youtube' ? 'يوتيوب' : v.provider === 'drive' ? 'جوجل درايف' : v.provider === 'file' ? 'ملف فيديو' : 'لينك')}</small></span>
+      <span class="pl-txt"><b>${esc(v.title || ('حصة ' + fmt(i + 1)))}</b><small>${esc(SOVideo.label(SOVideo.detect(v.url, v.provider).type))}</small></span>
     </button>`).join('');
   $$('#playlist .pl-item').forEach(b => b.addEventListener('click', () => {
     if (!isUnlocked()) return;

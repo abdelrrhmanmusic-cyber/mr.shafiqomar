@@ -121,14 +121,8 @@
     }
 
     if (info.type === 'hls') {
-      var canNative = video.canPlayType('application/vnd.apple.mpegurl');
-      if (canNative && !global.Hls) {
-        // سفاري/آيفون بيشغّل HLS بنفسه، والجودات بتتغير لوحده
-        video.src = info.src;
-        current = { type: 'hls', video: video, native: true };
-        qbar.render([]);
-        return { type: 'hls', label: 'HLS (المشغل الأصلي)' };
-      }
+      // بنفضّل hls.js لو المتصفح بيدعم MSE، لأنه اللي بيوفر اختيار الجودة والتبديل التلقائي.
+      // على سفاري/آيفون (مفيش MSE) بنسيب المشغل الأصلي يشتغل، وهو بيدير الجودات بنفسه.
       loadScript(HLS_CDN).then(function () {
         if (!global.Hls || !global.Hls.isSupported()) { video.src = info.src; return; }
         var hls = new global.Hls({ enableWorker: true, lowLatencyMode: false, capLevelToPlayerSize: false });
