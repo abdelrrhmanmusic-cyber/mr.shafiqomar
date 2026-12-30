@@ -1537,6 +1537,14 @@ document.addEventListener('click', e => {
 /* ============ init ============ */
 renderStages(); renderCourses(); renderPkgMenu(); renderPackages(); renderReasons();
 
+/* لو الصفحة اتفتحت بـ ?grade=g4 نختار الصف على طول (لينك الرجوع من صفحة الكورس) */
+(function openGradeFromUrl(){
+  try {
+    const g = new URLSearchParams(location.search).get('grade');
+    if (g && ACTIVE_GRADES.has(g)) selectGrade(g);
+  } catch (e) {}
+})();
+
 /* ===== كورسات لوحة التحكم (رفع المستوى) ===== */
 (function loadDbCourses(){
   const base = (window.SO_CONFIG && window.SO_CONFIG.apiBase) || '';
