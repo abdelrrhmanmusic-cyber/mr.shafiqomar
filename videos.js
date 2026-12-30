@@ -38,6 +38,16 @@
     return { type: 'link', src: u };
   }
 
+  function levelLabels(raw) {
+    var counts = {};
+    raw.forEach(function (r) { counts[r.h] = (counts[r.h] || 0) + 1; });
+    return raw.map(function (r) {
+      var base = r.h ? r.h + 'p' : '—';
+      if (counts[r.h] > 1 && r.b) base += ' · ' + (r.b >= 1000 ? (r.b / 1000).toFixed(1) + 'M' : r.b + 'k');
+      return { label: base };
+    });
+  }
+
   function label(type) {
     return { youtube: 'يوتيوب', drive: 'جوجل درايف', file: 'ملف فيديو', hls: 'HLS', dash: 'DASH', link: 'لينك' }[type] || 'لينك';
   }
@@ -110,7 +120,6 @@
     video.setAttribute('playsinline', '');
     video.setAttribute('webkit-playsinline', '');
     video.preload = 'metadata';
-    video.setAttribute('crossorigin', 'anonymous');
     container.appendChild(video);
 
     if (info.type === 'file') {
@@ -130,9 +139,9 @@
         hls.attachMedia(video);
         current = { type: 'hls', video: video, hls: hls };
         hls.on(global.Hls.Events.MANIFEST_PARSED, function () {
-          var levels = (hls.levels || []).map(function (l) {
-            return { label: (l.height ? l.height + 'p' : Math.round((l.bitrate || 0) / 1000) + 'k') };
-          });
+          var levels = levelLabels((hls.levels || []).map(function (l) {
+            return { h: l.height || 0, b: Math.round((l.bitrate || 0) / 1000) };
+          }));
           qbar.render(levels, -1, function (pick) {
             if (pick === 'auto') { hls.currentLevel = -1; hls.nextLevel = -1; }
             else { hls.currentLevel = pick; }
@@ -160,9 +169,9 @@
         player.on(global.dashjs.MediaPlayer.events.STREAM_INITIALIZED, function () {
           var list = [];
           try { list = player.getBitrateInfoListFor('video') || []; } catch (e) { list = []; }
-          var levels = list.map(function (b) {
-            return { label: (b.height ? b.height + 'p' : Math.round((b.bitrate || 0) / 1000) + 'k') };
-          });
+          var levels = levelLabels(list.map(function (b) {
+            return { h: b.height || 0, b: Math.round((b.bitrate || 0) / 1000) };
+          }));
           qbar.render(levels, -1, function (pick) {
             if (pick === 'auto') {
               player.updateSettings({ streaming: { abr: { autoSwitchBitrate: { video: true } } } });
