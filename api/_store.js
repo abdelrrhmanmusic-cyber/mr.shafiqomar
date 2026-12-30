@@ -90,4 +90,28 @@ async function countAccounts() {
   return rows[0] ? Number(rows[0].n) : 0;
 }
 
-module.exports = { isConfigured, findByPhone, insertAccount, markLogin, listAccounts, countAccounts, d1 };
+
+async function findById(id) {
+  if (!id) return null;
+  if (process.env.DB_DRIVER === 'memory') return mem.get(id) || null;
+  const rows = await d1('SELECT * FROM accounts WHERE id = ? LIMIT 1', [id]);
+  return rows[0] || null;
+}
+
+async function updateName(id, name) {
+  if (process.env.DB_DRIVER === 'memory') {
+    const row = mem.get(id); if (row) row.name = name;
+    return;
+  }
+  await d1('UPDATE accounts SET name = ? WHERE id = ?', [name, id]);
+}
+
+async function updatePhone(id, phone) {
+  if (process.env.DB_DRIVER === 'memory') {
+    const row = mem.get(id); if (row) row.phone = phone;
+    return;
+  }
+  await d1('UPDATE accounts SET phone = ? WHERE id = ?', [phone, id]);
+}
+
+module.exports = { isConfigured, findByPhone, findById, updateName, updatePhone, insertAccount, markLogin, listAccounts, countAccounts, d1 };

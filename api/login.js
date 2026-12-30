@@ -41,7 +41,7 @@ module.exports = async function handler(req, res) {
     const token = auth.signToken({ sub: acc.id, phone: acc.phone }, 30 * 24 * 3600 * 1000);
     return res.status(200).json({
       ok: true, token,
-      account: { id: acc.id, name: acc.name, stage: acc.stage, grade: acc.grade, phone: acc.phone }
+      account: { id: acc.id, name: acc.name, stage: acc.stage, grade: acc.grade, phone: acc.phone, gender: acc.gender || null }
     });
   } catch (e) {
     console.error('login failed', e.message, e.detail || '');
