@@ -1355,7 +1355,7 @@ $$('.main-nav a, .drawer-nav a').forEach(a => a.addEventListener('click', () => 
 }));
 
 /* صفحات المرحلة التالية — تتحول إلى true عند بناء الصفحات */
-const PAGES_READY = { login:false, signup:true, course:false, checkout:false };
+const PAGES_READY = { login:true, signup:true, course:false, checkout:false };
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href]'); if (!a) return;
   const href = a.getAttribute('href') || '';
