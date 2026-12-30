@@ -1,13 +1,57 @@
 /**
- * /api/admin-videos  (Authorization: Bearer <admin token>)
- *   GET    ?course=c5            → فيديوهات الكورس
- *   POST   { courseId, title, url } → إضافة فيديو (لينك)
- *   DELETE ?id=vid-...           → حذف فيديو
+ * /api/admin-videos (Authorization: Bearer)
+ * GET    ?course=c5            → فيديوهات الكورس
+ * POST   ?action=sign          → رابط رفع مباشر على R2 (presigned PUT)
+ * POST   { courseId, title, url } → إضافة فيديو (لينك أو رابط R2 بعد الرفع)
+ * DELETE ?id=vid-...           → حذف فيديو
  */
 const auth = require('./_auth');
 const store = require('./_store');
 const courses = require('./_courses');
 const crypto = require('crypto');
+
+/* ---------- R2: توقيع روابط الرفع (SigV4) ---------- */
+const R2 = {
+  account: process.env.R2_ACCOUNT_ID || '',
+  key: process.env.R2_ACCESS_KEY_ID || '',
+  secret: process.env.R2_SECRET_ACCESS_KEY || '',
+  bucket: process.env.R2_BUCKET || '',
+  publicBase: String(process.env.R2_PUBLIC_BASE || '').replace(/\/+$/, '')
+};
+function r2ready() { return !!(R2.account && R2.key && R2.secret && R2.bucket && R2.publicBase); }
+function hmac(k, d) { return crypto.createHmac('sha256', k).update(d, 'utf8').digest(); }
+function sha256hex(s) { return crypto.createHash('sha256').update(s, 'utf8').digest('hex'); }
+function encSeg(s) { return encodeURIComponent(s).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase()); }
+function encPath(p) { return p.split('/').map(encSeg).join('/'); }
+
+function presignPut(objectKey, expires, contentType) {
+  const host = R2.account + '.r2.cloudflarestorage.com';
+  const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, '');
+  const dateStamp = amzDate.slice(0, 8);
+  const region = 'auto', service = 's3';
+  const scope = dateStamp + '/' + region + '/' + service + '/aws4_request';
+  const ct = String(contentType || 'application/octet-stream');
+  const signed = 'content-type;host';
+  const canonicalHeaders = 'content-type:' + ct + '\n' + 'host:' + host + '\n';
+  const q = [
+    ['X-Amz-Algorithm', 'AWS4-HMAC-SHA256'],
+    ['X-Amz-Credential', R2.key + '/' + scope],
+    ['X-Amz-Date', amzDate],
+    ['X-Amz-Expires', String(expires)],
+    ['X-Amz-SignedHeaders', signed]
+  ].map(p => encSeg(p[0]) + '=' + encSeg(p[1])).join('&');
+  const canonicalUri = '/' + R2.bucket + '/' + encPath(objectKey);
+  const canonicalRequest = ['PUT', canonicalUri, q, canonicalHeaders, signed, 'UNSIGNED-PAYLOAD'].join('\n');
+  const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256hex(canonicalRequest)].join('\n');
+  let k = hmac('AWS4' + R2.secret, dateStamp);
+  k = hmac(k, region); k = hmac(k, service); k = hmac(k, 'aws4_request');
+  const sig = crypto.createHmac('sha256', k).update(stringToSign, 'utf8').digest('hex');
+  return 'https://' + host + canonicalUri + '?' + q + '&X-Amz-Signature=' + sig;
+}
+function safeName(name) {
+  const s = String(name || 'video').toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/-+/g, '-');
+  return s.replace(/^[-.]+/, '').slice(-60) || 'video';
+}
 
 function cors(res) {
   res.setHeader('Access-Control-Allow-Origin', process.env.ALLOWED_ORIGIN || '*');
@@ -30,6 +74,8 @@ function provider(url) {
   if (/youtu\.be|youtube\.com/i.test(u)) return 'youtube';
   if (/drive\.google\.com/i.test(u)) return 'drive';
   if (/vimeo\.com/i.test(u)) return 'vimeo';
+  if (/\.m3u8(\?|$)/i.test(u)) return 'hls';
+  if (/\.mpd(\?|$)/i.test(u)) return 'dash';
   if (/\.(mp4|webm|m4v)(\?|$)/i.test(u)) return 'file';
   return 'link';
 }
@@ -48,6 +94,32 @@ module.exports = async function handler(req, res) {
     }
     if (req.method === 'POST') {
       const b = readBody(req);
+      const action = String((req.query && req.query.action) || b.action || '').trim();
+
+      /* --- رابط رفع مباشر: المتصفح يرفع على R2 من غير ما يعدّي على السيرفر --- */
+      if (action === 'sign') {
+        if (!r2ready()) return res.status(503).json({ error: 'storage_not_configured' });
+        const courseId = String(b.courseId || '').trim();
+        if (!courseId) return res.status(400).json({ error: 'bad_course' });
+        const batch = safeName(b.batch || (Date.now() + '-' + crypto.randomBytes(3).toString('hex')));
+        const rawRel = String(b.relPath || b.filename || 'file').replace(/\\/g, '/');
+        const parts = rawRel.split('/').filter(Boolean);
+        if (!parts.length || parts.some(function (x) { return x === '.' || x === '..'; })) {
+          return res.status(400).json({ error: 'bad_path' });
+        }
+        const cleanRel = parts.map(function (x) { return x.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 120); }).join('/');
+        const objectKey = 'videos/' + safeName(courseId) + '/' + batch + '/' + cleanRel;
+        const expires = 3600;
+        return res.status(200).json({
+          ok: true,
+          uploadUrl: presignPut(objectKey, expires, b.contentType),
+          publicUrl: R2.publicBase + '/' + objectKey,
+          key: objectKey,
+          expires: expires
+        });
+      }
+
+      /* --- إضافة الفيديو بعد الرفع (أو بلينك) --- */
       const courseId = String(b.courseId || '').trim();
       const url = String(b.url || '').trim();
       const title = String(b.title || '').trim();
