@@ -620,6 +620,80 @@ html[data-theme="dark"] .site-footer{background:#071410;border-top:1px solid var
 }
 .toast.is-visible{opacity:1;transform:translate(-50%,0)}
 html[data-theme="dark"] .toast{background:var(--surface-2);border:1px solid var(--line);color:var(--text)}
+/* ================= صفحة إنشاء الحساب ================= */
+.auth-page{min-height:100dvh;display:flex;flex-direction:column;background:var(--bg)}
+.auth-top{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line-soft)}
+.auth-top-in{max-width:1120px;margin:0 auto;height:64px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.auth-back{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--text-2);text-decoration:none;padding:8px 10px;border-radius:10px;transition:background .2s,color .2s}
+.auth-back:hover{background:var(--chip);color:var(--text)}
+.auth-back svg{width:18px;height:18px}
+.auth-brand-slot{width:88px;display:block}
+.auth-main{flex:1;display:flex;justify-content:center;align-items:flex-start;padding:30px 16px 56px}
+.auth-card{
+  width:100%;max-width:560px;background:var(--surface);border:1px solid var(--line);
+  border-radius:22px;box-shadow:var(--shadow-md);padding:32px 28px 28px;
+}
+@media (max-width:520px){ .auth-card{padding:26px 18px 22px;border-radius:18px} }
+.auth-logo{display:flex;justify-content:center;margin-bottom:16px}
+.auth-logo img{height:54px;width:auto}
+.auth-title{font-family:var(--font-head);font-size:clamp(23px,4.4vw,29px);line-height:1.35;text-align:center;color:var(--text);margin:0 0 8px}
+.auth-sub{text-align:center;color:var(--muted);font-size:14.5px;line-height:1.8;margin:0 auto 24px;max-width:400px}
+.auth-sub b{color:var(--text);font-weight:700;direction:ltr;display:inline-block}
+
+.form-grid{display:grid;gap:15px}
+.field{display:grid;gap:7px}
+.field > label{font-size:13.5px;font-weight:600;color:var(--text-2);display:flex;align-items:center;gap:6px}
+.field > label .req{color:#B4462F;font-size:15px;line-height:1}
+.inp{
+  width:100%;height:52px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface-2);
+  color:var(--text);padding:0 14px;font-family:var(--font-body);font-size:15px;font-weight:500;
+  transition:border-color .18s, box-shadow .18s, background .2s;
+}
+.inp::placeholder{color:var(--muted);font-weight:400}
+.inp:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(18,61,51,.10);background:var(--surface)}
+html[data-theme="dark"] .inp:focus{box-shadow:0 0 0 3px rgba(229,197,122,.16)}
+select.inp{
+  appearance:none;-webkit-appearance:none;padding-inline-start:40px;cursor:pointer;
+  background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236E8279' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:left 14px center;background-size:18px;
+}
+html[data-theme="dark"] select.inp{
+  background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239FB3AA' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+select.inp:disabled{opacity:.55;cursor:not-allowed}
+.phone-wrap{position:relative;direction:ltr}
+.phone-wrap .cc{
+  position:absolute;left:0;top:50%;transform:translateY(-50%);
+  height:28px;display:flex;align-items:center;
+  font-size:14px;font-weight:700;color:var(--muted);pointer-events:none;
+  padding:0 12px;border-right:1px solid var(--line);
+}
+.phone-wrap .inp{padding-left:66px;padding-right:14px;direction:ltr;text-align:left;letter-spacing:1px}
+.err{color:#B4462F;font-size:12.5px;line-height:1.6;display:none;font-weight:600}
+html[data-theme="dark"] .err{color:#F0A08C}
+.field.has-err .inp{border-color:#C9563B;background:rgba(201,86,59,.04)}
+.field.has-err .err{display:block}
+.field-hint{margin:-4px 0 8px;font-size:12.5px;color:var(--muted)}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface-2);color:var(--text-2);font-family:var(--font-body);font-size:15px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:border-color .18s,background .2s,color .2s}
+.seg button svg{width:18px;height:18px}
+.seg button[aria-pressed="true"]{border-color:var(--accent);background:var(--chip);color:var(--accent)}
+html[data-theme="dark"] .seg button[aria-pressed="true"]{color:var(--gold-soft);border-color:var(--gold-soft)}
+.pass-wrap{position:relative}
+.pass-wrap .inp{padding-inline-start:44px}
+.pass-eye{position:absolute;inset-inline-start:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;display:grid;place-items:center;background:none;border:0;color:var(--muted);cursor:pointer;border-radius:8px}
+.pass-eye:hover{background:var(--chip);color:var(--text)}
+.pass-eye svg{width:18px;height:18px}
+.auth-cta{margin-top:6px}
+.auth-cta .btn{height:52px;font-size:16px;border-radius:12px}
+.auth-alt{text-align:center;margin:18px 0 0;font-size:13.5px;color:var(--muted)}
+.auth-alt a{color:var(--accent);font-weight:700;text-decoration:none}
+.auth-alt a:hover{text-decoration:underline}
+html[data-theme="dark"] .auth-alt a{color:var(--gold-soft)}
+.auth-note{display:flex;align-items:flex-start;gap:8px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line-soft);font-size:12.5px;color:var(--muted);line-height:1.7}
+.auth-note svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--gold)}
+
+
 
 /* ================= لوحة التحكم ================= */
 body{background:var(--bg)}
@@ -684,8 +758,9 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
       الرئيسية
     </a>
     <button class="theme-switch" id="themeToggle" type="button" aria-label="تبديل الوضع الليلي" role="switch" aria-checked="false">
-      <span class="theme-switch-knob">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg>
+      <span class="ts-knob">
+        <svg class="ts-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="ts-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       </span>
     </button>
   </div>
