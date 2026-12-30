@@ -195,7 +195,7 @@ html[data-theme="dark"] .theme-switch .ts-moon{display:block}
 }
 .scrim.is-open{opacity:1;pointer-events:auto}
 .drawer{
-  position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(86vw,340px);z-index:80;
+  position:fixed;top:0;bottom:0;right:0;left:auto;width:min(86vw,340px);z-index:80;
   background:var(--surface);border-inline-end:1px solid var(--line);
   transform:translateX(102%);transition:transform .34s var(--ease);
   display:flex;flex-direction:column;box-shadow:var(--shadow-lg);
@@ -632,9 +632,9 @@ html.is-auth .drawer-auth{display:none}
 html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="signup.html"]{display:none}
 @media (max-width:980px){.m-header .acct-btn{width:36px;height:36px}}
 .acct-drawer{
-  position:fixed;top:0;bottom:0;left:0;right:auto;width:min(84vw,330px);z-index:90;
+  position:fixed;top:0;bottom:0;right:0;left:auto;width:min(84vw,330px);z-index:90;
   background:var(--surface);border-inline-end:1px solid var(--line);
-  transform:translateX(-102%);transition:transform .34s var(--ease);
+  transform:translateX(102%);transition:transform .34s var(--ease);
   display:flex;flex-direction:column;box-shadow:var(--shadow-lg);
 }
 .acct-drawer.is-open{transform:translateX(0)}
@@ -747,7 +747,7 @@ html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="s
   </div>
 </aside>
 
-<!-- ============ Account drawer (from the left) ============ -->
+<!-- ============ Account drawer (from the right) ============ -->
 <div class="scrim" id="acctScrim" hidden></div>
 <aside class="acct-drawer" id="acctDrawer" role="dialog" aria-modal="true" aria-hidden="true" aria-label="حسابي">
   <div class="acct-head">
