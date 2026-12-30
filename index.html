@@ -995,6 +995,14 @@ const ACTIVE_GRADES = new Set(STAGES.flatMap(s => s.grades.map(g => g.id)));
 const liveCourses = () => COURSES.filter(c => ACTIVE_GRADES.has(c.grade));
 const stageOfGrade = id => STAGES.find(s => s.grades.some(g => g.id === id));
 const fmt = n => n.toLocaleString('ar-EG');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+/* غلاف افتراضي للكورسات اللي بتتضاف من لوحة التحكم */
+function defaultCover(c){
+  const g = gradeById(c.grade) || { short: c.grade || '' };
+  const t = esc(c.subject || 'كورس');
+  const sub = esc(g.short || '');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-label="${t} - ${sub}"><rect width="800" height="450" fill="#EAF1EC"/><rect x="26" y="26" width="748" height="398" rx="18" fill="none" stroke="#C9DCD2" stroke-width="2"/><text x="400" y="215" text-anchor="middle" font-family="sans-serif" font-size="54" font-weight="700" fill="#123A2E">${t}</text><text x="400" y="288" text-anchor="middle" font-family="sans-serif" font-size="34" fill="#3E5B4E">${sub}</text></svg>`;
+}
 
 const ICONS = {
   book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V6a2 2 0 0 1 2-2h5v15.5H6a2 2 0 0 0-2 2z"/><path d="M20 19.5V6a2 2 0 0 0-2-2h-5v15.5h5a2 2 0 0 1 2 2z"/></svg>',
@@ -1102,12 +1110,12 @@ function renderReasons(){
 function courseCard(c){
   const g = gradeById(c.grade);
   return `<article class="course-card" data-grade="${c.grade}" data-c="${c.id}">
-    <div class="course-thumb">${COVERS[c.id] || ''}</div>
+    <div class="course-thumb">${COVERS[c.id] || defaultCover(c)}</div>
     <div class="course-body">
-      <h3>${c.title}</h3>
-      <span class="course-subject">${c.subject}</span>
+      <h3>${esc(c.title)}</h3>
+      <span class="course-subject">${esc(c.subject)}</span>
       <div class="course-meta">
-        <span class="meta-pill">${c.term}</span>
+        <span class="meta-pill">${esc(c.term)}</span>
       </div>
       <div class="course-price">
         <b>${fmt(c.price)}</b><span class="cur">ج.م</span>
@@ -1528,6 +1536,24 @@ document.addEventListener('click', e => {
 
 /* ============ init ============ */
 renderStages(); renderCourses(); renderPkgMenu(); renderPackages(); renderReasons();
+
+/* ===== كورسات لوحة التحكم (رفع المستوى) ===== */
+(function loadDbCourses(){
+  const base = (window.SO_CONFIG && window.SO_CONFIG.apiBase) || '';
+  fetch(base + '/api/courses').then(r => r.json()).then(d => {
+    if (!d || !d.ok || !Array.isArray(d.courses) || !d.courses.length) return;
+    let changed = false;
+    d.courses.forEach(c => {
+      if (!c || !c.id || !ACTIVE_GRADES.has(c.grade)) return;
+      const i = COURSES.findIndex(x => x.id === c.id);
+      if (i >= 0) COURSES[i] = Object.assign({}, COURSES[i], c);
+      else COURSES.push(c);
+      changed = true;
+    });
+    if (!changed) return;
+    renderStages(); renderCourses(); renderPkgMenu();
+  }).catch(() => {});
+})();
 </script>
 </body>
 </html>

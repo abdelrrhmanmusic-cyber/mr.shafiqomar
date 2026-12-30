@@ -747,6 +747,43 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
   tbody td::before{content:attr(data-label);color:var(--muted);font-weight:600;font-size:12.5px}
   .adm-table-wrap{border:0;background:none}
 }
+
+/* ===== تابات الأدمن + رفع المستوى ===== */
+.adm-tabs{display:flex;gap:6px;margin:0 0 18px;border-bottom:1px solid var(--line)}
+.adm-tab{background:none;border:0;padding:11px 16px;font-family:var(--font-head);font-size:15px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.adm-tab.is-active{color:var(--text);border-bottom-color:var(--accent)}
+.adm-search-wrap{margin-bottom:12px}
+.adm-search-wrap .inp{width:100%}
+.lv-stages{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
+.lv-stage{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surface)}
+.lv-stage h4{margin:0 0 9px;font-family:var(--font-head);font-size:14.5px}
+.lv-grades{display:flex;gap:8px;flex-wrap:wrap}
+.lv-grade{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:7px 14px;font-size:13.5px;cursor:pointer;font-family:inherit;color:var(--text)}
+.lv-grade.is-active{background:var(--accent);color:var(--accent-contrast);border-color:var(--accent)}
+.lv-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.lv-grid{grid-template-columns:1fr}}
+.lv-col{min-width:0}
+.lv-colhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.lv-colhead b{font-family:var(--font-head);font-size:16px}
+.lv-courses{display:flex;flex-direction:column;gap:10px}
+.lv-course{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surface);cursor:pointer}
+.lv-course.is-active{border-color:var(--accent);box-shadow:var(--shadow-sm)}
+.lv-course .lv-cmain{min-width:0}
+.lv-course b{display:block;font-family:var(--font-head);font-size:15px;font-weight:600}
+.lv-course small{color:var(--muted);font-size:12.5px}
+.lv-course .lv-cbtn{margin-inline-start:auto;display:flex;gap:6px;flex-shrink:0}
+.lv-editor,.lv-videos{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--surface);margin-bottom:14px}
+.lv-editor h3,.lv-videos h3{margin:0 0 12px;font-family:var(--font-head);font-size:16px}
+.adm-field{display:block;margin-bottom:10px;font-size:13px;color:var(--muted)}
+.adm-field .inp{width:100%;margin-top:6px;color:var(--text)}
+.lv-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lv-actions{display:flex;gap:8px;margin-top:6px}
+.lv-vidform{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.lv-vid{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line-soft);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.lv-vid .lv-vmain{min-width:0;flex:1}
+.lv-vid b{display:block;font-size:13.5px}
+.lv-vid small{color:var(--muted);font-size:12px;display:block;word-break:break-all}
+.lv-empty{color:var(--muted);font-size:13.5px;padding:16px;border:1px dashed var(--line);border-radius:12px;text-align:center}
 </style>
 </head>
 <body>
@@ -811,6 +848,15 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
       </div>
     </div>
 
+    <nav class="adm-tabs" id="admTabs">
+      <button class="adm-tab is-active" data-tab="accounts" type="button">الحسابات</button>
+      <button class="adm-tab" data-tab="levels" type="button">رفع المستوى</button>
+    </nav>
+
+    <div id="tabAccounts">
+    <div class="adm-search-wrap">
+      <input class="inp" id="accSearch" type="search" placeholder="دوّر بالاسم أو رقم الموبايل أو الصف">
+    </div>
     <div class="adm-table-wrap" id="admTableWrap">
       <table id="admTable">
         <thead>
@@ -832,6 +878,50 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
       </div>
     </div>
     <p class="adm-note" id="admNote"></p>
+    </div><!-- /tabAccounts -->
+
+    <div id="tabLevels" hidden>
+      <div class="lv-stages" id="lvStages"></div>
+      <div class="lv-grid">
+        <div class="lv-col">
+          <div class="lv-colhead"><b id="lvGradeName">—</b><button class="adm-btn" id="lvNewBtn" type="button">+ كورس جديد</button></div>
+          <div id="lvCourses" class="lv-courses"></div>
+        </div>
+        <div class="lv-col">
+          <form id="lvForm" class="lv-editor" hidden novalidate>
+            <h3 id="lvFormTitle">كورس جديد</h3>
+            <label class="adm-field">اسم الكورس<input class="inp" id="lvTitle" required></label>
+            <label class="adm-field">المادة<input class="inp" id="lvSubject" value="اللغة العربية"></label>
+            <label class="adm-field">الترم
+              <select class="inp" id="lvTerm">
+                <option>الترم الأول</option>
+                <option>الترم الثاني</option>
+                <option>مراجعة</option>
+              </select>
+            </label>
+            <div class="lv-two">
+              <label class="adm-field">السعر<input class="inp" id="lvPrice" type="number" min="0" inputmode="numeric" value="0"></label>
+              <label class="adm-field">قبل الخصم<input class="inp" id="lvOld" type="number" min="0" inputmode="numeric" value="0"></label>
+            </div>
+            <div class="lv-actions">
+              <button class="btn btn-primary" type="submit" id="lvSave">حفظ الكورس</button>
+              <button class="adm-btn" type="button" id="lvCancel">إلغاء</button>
+            </div>
+          </form>
+
+          <div class="lv-videos" id="lvVideos" hidden>
+            <h3>فيديوهات: <span id="lvVidCourse"></span></h3>
+            <div id="lvVidList"></div>
+            <form id="lvVidForm" class="lv-vidform" novalidate>
+              <input class="inp" id="lvVidTitle" placeholder="اسم الفيديو (اختياري)">
+              <input class="inp" id="lvVidUrl" type="url" placeholder="لينك الفيديو — YouTube أو Drive أو ملف mp4" required>
+              <button class="btn btn-primary" type="submit">إضافة الفيديو</button>
+            </form>
+            <p class="adm-note">رفع ملف من الجهاز محتاج مساحة تخزين (R2 أو Cloudinary) — دلوقتي بيتحط لينك.</p>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 
 </main>
@@ -894,7 +984,8 @@ async function loadAccounts(){
       return;
     }
     if (!d || !d.ok){ toast('مش قادر أجيب الحسابات دلوقتي'); return; }
-    render(d.accounts || [], d.total || (d.accounts || []).length);
+    ACC_ROWS = d.accounts || [];
+    paintAccounts();
   } catch (e) {
     toast('مش قادر أوصل للسيرفر');
   }
@@ -948,6 +1039,195 @@ $('#admForm').addEventListener('submit', async e => {
 
 $('#refreshBtn').addEventListener('click', loadAccounts);
 $('#logoutBtn').addEventListener('click', () => { sessionStorage.removeItem(KEY); showLogin(); });
+
+
+/* ===== تابات: الحسابات / رفع المستوى ===== */
+let ACC_ROWS = [];
+function paintAccounts(){
+  const q = ($('#accSearch').value || '').trim().toLowerCase();
+  const rows = !q ? ACC_ROWS : ACC_ROWS.filter(a =>
+    String(a.name || '').toLowerCase().includes(q) ||
+    String(a.phone || '').includes(q) ||
+    String(GRADE_NAMES[a.grade] || '').toLowerCase().includes(q) ||
+    String(STAGE_NAMES[a.stage] || '').toLowerCase().includes(q));
+  render(rows, ACC_ROWS.length);
+}
+$('#accSearch').addEventListener('input', paintAccounts);
+
+const TABS = { accounts: $('#tabAccounts'), levels: $('#tabLevels') };
+$$('.adm-tab').forEach(btn => btn.addEventListener('click', () => {
+  $$('.adm-tab').forEach(x => x.classList.toggle('is-active', x === btn));
+  Object.keys(TABS).forEach(k => { TABS[k].hidden = k !== btn.dataset.tab; });
+  if (btn.dataset.tab === 'levels') loadLevels();
+}));
+
+/* ===== رفع المستوى ===== */
+const LV_STAGES = [
+  { name:'المرحلة الابتدائية', grades:[['g4','رابعة ابتدائي'],['g5','خامسة ابتدائي'],['g6','سادسة ابتدائي']] },
+  { name:'المرحلة الإعدادية العامة', grades:[['p1','أولى إعدادي عام'],['p2','تانية إعدادي عام'],['p3','تالتة إعدادي عام']] },
+  { name:'المرحلة الإعدادية الأزهرية', grades:[['a1','أولى إعدادي أزهر'],['a2','تانية إعدادي أزهر'],['a3','تالتة إعدادي أزهر']] }
+];
+const LV = { grade:'g4', courses:[], open:null, editing:null, started:false };
+
+async function apiJson(path, opts){
+  const o = opts || {};
+  const r = await fetch(API_BASE + path, {
+    method: o.method || 'GET',
+    headers: { 'Content-Type':'application/json', Authorization: 'Bearer ' + (sessionStorage.getItem(KEY) || '') },
+    body: o.body ? JSON.stringify(o.body) : undefined
+  });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401){ sessionStorage.removeItem(KEY); showLogin(); throw new Error('unauthorized'); }
+  if (!r.ok || (d && d.error)) throw new Error((d && d.error) || 'request_failed');
+  return d;
+}
+
+function lvGradeLabel(id){
+  for (const s of LV_STAGES) { const g = s.grades.find(x => x[0] === id); if (g) return g[1]; }
+  return id;
+}
+function lvRenderStages(){
+  $('#lvStages').innerHTML = LV_STAGES.map(s => `
+    <div class="lv-stage">
+      <h4>${s.name}</h4>
+      <div class="lv-grades">
+        ${s.grades.map(([id,label]) => `<button class="lv-grade ${LV.grade === id ? 'is-active' : ''}" type="button" data-grade="${id}">${label}</button>`).join('')}
+      </div>
+    </div>`).join('');
+  $$('#lvStages .lv-grade').forEach(b => b.addEventListener('click', () => {
+    LV.grade = b.dataset.grade; LV.open = null; LV.editing = null;
+    $('#lvVideos').hidden = true; $('#lvForm').hidden = true;
+    lvRenderStages(); lvLoadCourses();
+  }));
+}
+async function lvLoadCourses(){
+  $('#lvGradeName').textContent = lvGradeLabel(LV.grade);
+  $('#lvCourses').innerHTML = '<div class="lv-empty">بجيب الكورسات…</div>';
+  try {
+    const d = await apiJson('/api/admin-courses?grade=' + encodeURIComponent(LV.grade));
+    LV.courses = d.courses || [];
+    lvRenderCourses();
+  } catch (e) {
+    if (e.message !== 'unauthorized') $('#lvCourses').innerHTML = '<div class="lv-empty">مش قادر أجيب الكورسات دلوقتي</div>';
+  }
+}
+function lvRenderCourses(){
+  if (!LV.courses.length){
+    $('#lvCourses').innerHTML = '<div class="lv-empty">مفيش كورسات في الصف ده — اضغط «+ كورس جديد».</div>';
+    return;
+  }
+  $('#lvCourses').innerHTML = LV.courses.map(c => `
+    <div class="lv-course ${LV.open === c.id ? 'is-active' : ''}" data-id="${c.id}">
+      <div class="lv-cmain">
+        <b>${esc(c.title)}</b>
+        <small>${esc(c.term || '')} · ${fmtPrice(c.price)} ج.م · ${(c.videos || []).length} فيديو</small>
+      </div>
+      <div class="lv-cbtn">
+        <button class="adm-btn" type="button" data-edit="${c.id}">تعديل</button>
+        <button class="adm-btn" type="button" data-vids="${c.id}">الفيديوهات</button>
+      </div>
+    </div>`).join('');
+  $$('#lvCourses .lv-course').forEach(row => row.addEventListener('click', ev => {
+    const id = row.dataset.id;
+    if (ev.target.closest('[data-edit]')) return lvEdit(id);
+    if (ev.target.closest('[data-vids]') || !ev.target.closest('button')) return lvOpenVideos(id);
+  }));
+}
+function fmtPrice(n){ return (Number(n) || 0).toLocaleString('ar-EG'); }
+
+function lvEdit(id){
+  const c = id ? LV.courses.find(x => x.id === id) : null;
+  LV.editing = c ? c.id : null;
+  $('#lvFormTitle').textContent = c ? 'تعديل كورس' : 'كورس جديد';
+  $('#lvTitle').value = c ? c.title : '';
+  $('#lvSubject').value = c ? (c.subject || 'اللغة العربية') : 'اللغة العربية';
+  $('#lvTerm').value = c ? (c.term || 'الترم الأول') : 'الترم الأول';
+  $('#lvPrice').value = c ? c.price : 0;
+  $('#lvOld').value = c ? c.oldPrice : 0;
+  $('#lvForm').hidden = false;
+  $('#lvVideos').hidden = true;
+  $('#lvTitle').focus();
+}
+$('#lvNewBtn').addEventListener('click', () => lvEdit(null));
+$('#lvCancel').addEventListener('click', () => { $('#lvForm').hidden = true; LV.editing = null; });
+
+$('#lvForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const title = $('#lvTitle').value.trim();
+  if (title.length < 2){ toast('اكتب اسم الكورس'); return; }
+  const body = {
+    id: LV.editing || undefined,
+    grade: LV.grade,
+    title,
+    subject: $('#lvSubject').value.trim() || 'اللغة العربية',
+    term: $('#lvTerm').value,
+    price: $('#lvPrice').value,
+    oldPrice: $('#lvOld').value
+  };
+  try {
+    const d = await apiJson('/api/admin-courses', { method:'POST', body });
+    toast(LV.editing ? 'تم تعديل الكورس' : 'تم إضافة الكورس');
+    $('#lvForm').hidden = true;
+    LV.open = d.course ? d.course.id : null;
+    await lvLoadCourses();
+    if (LV.open) lvOpenVideos(LV.open);
+  } catch (e) { if (e.message !== 'unauthorized') toast('مش قادر أحفظ الكورس'); }
+});
+
+async function lvOpenVideos(id){
+  const c = LV.courses.find(x => x.id === id);
+  if (!c) return;
+  LV.open = id;
+  lvRenderCourses();
+  $('#lvForm').hidden = true;
+  $('#lvVideos').hidden = false;
+  $('#lvVidCourse').textContent = c.title;
+  $('#lvVidList').innerHTML = '<div class="lv-empty">بجيب الفيديوهات…</div>';
+  try {
+    const d = await apiJson('/api/admin-videos?course=' + encodeURIComponent(id));
+    lvRenderVideos(d.videos || []);
+  } catch (e) {
+    if (e.message !== 'unauthorized') $('#lvVidList').innerHTML = '<div class="lv-empty">مش قادر أجيب الفيديوهات</div>';
+  }
+}
+function lvRenderVideos(list){
+  if (!list.length){
+    $('#lvVidList').innerHTML = '<div class="lv-empty">مفيش فيديوهات في الكورس ده لسه.</div>';
+    return;
+  }
+  $('#lvVidList').innerHTML = list.map(v => `
+    <div class="lv-vid">
+      <div class="lv-vmain"><b>${esc(v.title || 'فيديو')}</b><small>${esc(v.url)}</small></div>
+      <button class="adm-btn" type="button" data-del="${v.id}">حذف</button>
+    </div>`).join('');
+  $$('#lvVidList [data-del]').forEach(b => b.addEventListener('click', async () => {
+    try {
+      await apiJson('/api/admin-videos?id=' + encodeURIComponent(b.dataset.del), { method:'DELETE' });
+      toast('تم حذف الفيديو');
+      lvOpenVideos(LV.open);
+      lvLoadCourses();
+    } catch (e) { if (e.message !== 'unauthorized') toast('مش قادر أحذف الفيديو'); }
+  }));
+}
+$('#lvVidForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const url = $('#lvVidUrl').value.trim();
+  if (!/^https?:\/\//i.test(url)){ toast('حط لينك صحيح يبدأ بـ http'); return; }
+  if (!LV.open){ toast('اختار كورس الأول'); return; }
+  try {
+    await apiJson('/api/admin-videos', { method:'POST', body: { courseId: LV.open, title: $('#lvVidTitle').value.trim(), url } });
+    $('#lvVidTitle').value = ''; $('#lvVidUrl').value = '';
+    toast('تم إضافة الفيديو');
+    lvOpenVideos(LV.open);
+    lvLoadCourses();
+  } catch (e) { if (e.message !== 'unauthorized') toast('مش قادر أضيف الفيديو'); }
+});
+
+function loadLevels(){
+  lvRenderStages();
+  if (!LV.started){ LV.started = true; }
+  lvLoadCourses();
+}
 
 /* ===== البداية ===== */
 loadAccounts();
