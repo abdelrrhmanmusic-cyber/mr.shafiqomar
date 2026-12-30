@@ -1057,8 +1057,12 @@ $('#accSearch').addEventListener('input', paintAccounts);
 const TABS = { accounts: $('#tabAccounts'), levels: $('#tabLevels') };
 $$('.adm-tab').forEach(btn => btn.addEventListener('click', () => {
   $$('.adm-tab').forEach(x => x.classList.toggle('is-active', x === btn));
+  const levels = btn.dataset.tab === 'levels';
   Object.keys(TABS).forEach(k => { TABS[k].hidden = k !== btn.dataset.tab; });
-  if (btn.dataset.tab === 'levels') loadLevels();
+  const h1 = document.querySelector('.adm-title h1');
+  if (h1) h1.textContent = levels ? 'رفع المستوى' : 'الحسابات المسجلة';
+  const cnt = $('#admCount'); if (cnt) cnt.hidden = levels;
+  if (levels) loadLevels();
 }));
 
 /* ===== رفع المستوى ===== */
