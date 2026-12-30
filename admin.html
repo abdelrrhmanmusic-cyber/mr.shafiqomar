@@ -743,6 +743,7 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
             <th>الاسم</th>
             <th>المرحلة</th>
             <th>الصف</th>
+            <th>النوع</th>
             <th>رقم الموبايل</th>
             <th>تاريخ التسجيل</th>
             <th>آخر دخول</th>
@@ -762,7 +763,9 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="config.js"></script>
 <script>
+const API_BASE = (window.SO_CONFIG && window.SO_CONFIG.apiBase) || '';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 let toastT;
@@ -803,7 +806,7 @@ async function loadAccounts(){
   if (!token) return showLogin();
   showList();
   try {
-    const r = await fetch('/api/admin-accounts', { headers: { Authorization: 'Bearer ' + token } });
+    const r = await fetch(API_BASE + '/api/admin-accounts', { headers: { Authorization: 'Bearer ' + token } });
     const d = await r.json().catch(() => ({}));
     if (r.status === 401){ sessionStorage.removeItem(KEY); return showLogin(); }
     if (d && d.error === 'not_configured'){
@@ -836,6 +839,7 @@ function render(rows, total){
       <td class="name" data-label="الاسم">${esc(a.name)}</td>
       <td data-label="المرحلة">${esc(STAGE_NAMES[a.stage] || a.stage)}</td>
       <td data-label="الصف">${esc(GRADE_NAMES[a.grade] || a.grade)}</td>
+      <td data-label="النوع">${a.gender === 'male' ? 'ذكر' : a.gender === 'female' ? 'أنثى' : '—'}</td>
       <td class="phone" data-label="رقم الموبايل">${esc('+' + (a.phone || ''))}</td>
       <td data-label="تاريخ التسجيل">${fmtDate(a.created_at)}</td>
       <td data-label="آخر دخول">${fmtDate(a.last_login)}</td>
@@ -857,7 +861,7 @@ $('#admForm').addEventListener('submit', async e => {
   busy = true;
   const btn = $('#admBtn'); btn.disabled = true; btn.textContent = 'جاري الدخول…';
   try {
-    const r = await fetch('/api/admin-login', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ password: pass }) });
+    const r = await fetch(API_BASE + '/api/admin-login', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ password: pass }) });
     const d = await r.json().catch(() => ({}));
     if (d && d.ok){ sessionStorage.setItem(KEY, d.token); $('#adminPass').value = ''; loadAccounts(); return; }
     if (d && d.error === 'not_configured') toast('كلمة سر الأدمن لسه مش متظبطة على السيرفر');

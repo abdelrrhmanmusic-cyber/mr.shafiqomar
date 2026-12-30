@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS accounts (
   stage         TEXT NOT NULL,
   grade         TEXT NOT NULL,
   phone         TEXT NOT NULL UNIQUE,
+  gender        TEXT,
   password_hash TEXT NOT NULL,
   created_at    INTEGER NOT NULL,
   last_login    INTEGER
