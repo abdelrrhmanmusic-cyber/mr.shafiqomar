@@ -21,6 +21,7 @@ async function ensure() {
     updated_at INTEGER
   )`, []);
   await store.d1('CREATE INDEX IF NOT EXISTS idx_courses_grade ON courses(grade)', []);
+  await store.d1('CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)', []);
   await store.d1(`CREATE TABLE IF NOT EXISTS videos (
     id TEXT PRIMARY KEY,
     course_id TEXT NOT NULL,
@@ -126,6 +127,18 @@ async function addVideoFile(id, kind, url, name) {
   else delete files[kind];
   await store.d1('UPDATE videos SET files = ? WHERE id = ?', [JSON.stringify(files), id]);
   return files;
+}
+
+async function getSetting(k) {
+  await ensure();
+  const rows = await store.d1('SELECT v FROM settings WHERE k = ?', [k]);
+  return rows.length ? String(rows[0].v || '') : '';
+}
+
+async function setSetting(k, v) {
+  await ensure();
+  await store.d1('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', [k, String(v || '')]);
+  return true;
 }
 
 async function setVideoEncode(id, state, extra) {
@@ -262,5 +275,5 @@ async function latestAttempt(videoId, accountId, kind) {
   return { id: r.id, kind: r.kind, answers: parseJson(r.answers, {}), score: Number(r.score) || 0, total: Number(r.total) || 0, pending: Number(r.pending) || 0, createdAt: r.created_at };
 }
 
-module.exports = { ensure, listCourses, getCourse, saveCourse, deleteCourse, listVideos, addVideo, updateVideo, setVideoEncode, deleteVideo, addVideoFile,
+module.exports = { ensure, listCourses, getCourse, saveCourse, deleteCourse, listVideos, addVideo, updateVideo, setVideoEncode, getSetting, setSetting, deleteVideo, addVideoFile,
   listQuestions, saveQuestion, deleteQuestion, reorderQuestions, saveAttempt, listAttempts, latestAttempt };

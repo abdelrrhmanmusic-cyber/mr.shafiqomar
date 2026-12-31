@@ -69,6 +69,19 @@ function admin(req) {
   const s = auth.readToken(h.startsWith('Bearer ') ? h.slice(7).trim() : '');
   return s && s.role === 'admin' ? s : null;
 }
+async function encodeKeyOk(req) {
+  const given = String(req.headers['x-encode-key'] || '').trim();
+  if (!given) return false;
+  let stored = String(process.env.ENCODE_KEY || '').trim();
+  if (!stored) {
+    try { stored = String(await courses.getSetting('encode_key') || '').trim(); } catch (e) { stored = ''; }
+  }
+  if (!stored) return false;
+  const a = Buffer.from(given);
+  const b = Buffer.from(stored);
+  return a.length === b.length && require('crypto').timingSafeEqual(a, b);
+}
+
 function provider(url) {
   const u = String(url || '');
   if (!u) return 'none';
@@ -84,7 +97,12 @@ function provider(url) {
 module.exports = async function handler(req, res) {
   cors(res);
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (!admin(req)) return res.status(401).json({ error: 'unauthorized' });
+  const q0 = req.query || {};
+  const action0 = String(q0.action || '').trim();
+  const encEndpoint = (action0 === 'sign-batch' || action0 === 'encode-done' || String(q0.encode || '').trim() === 'queue');
+  let ok = !!admin(req);
+  if (!ok && encEndpoint) ok = await encodeKeyOk(req);
+  if (!ok) return res.status(401).json({ error: 'unauthorized' });
   if (!store.isConfigured()) return res.status(503).json({ error: 'not_configured' });
 
   try {
@@ -92,6 +110,18 @@ module.exports = async function handler(req, res) {
       const q = req.query || {};
       const qVideo = String(q.questions || '').trim();
       if (qVideo) return res.status(200).json({ ok: true, questions: await courses.listQuestions(qVideo) });
+      if (String(q.encode || '').trim() === 'queue') {
+        const list = await courses.listCourses(null);
+        const pending = [];
+        for (const c of list) {
+          const vids = await courses.listVideos(c.id);
+          for (const v of vids) {
+            const e = v.files && v.files.encode;
+            if (e && e.state === 'pending') pending.push({ id: v.id, courseId: c.id, title: v.title, url: v.url });
+          }
+        }
+        return res.status(200).json({ ok: true, pending: pending });
+      }
       const rVideo = String(q.results || '').trim();
       if (rVideo) {
         return res.status(200).json({
@@ -129,6 +159,26 @@ module.exports = async function handler(req, res) {
           key: objectKey,
           expires: expires
         });
+      }
+
+      /* --- مفتاح الترميز (للأدمن فقط) --- */
+      if (action === 'set-encode-key') {
+        if (!admin(req)) return res.status(401).json({ error: 'unauthorized' });
+        const key = String(b.key || '').trim();
+        if (key.length < 20) return res.status(400).json({ error: 'weak_key' });
+        await courses.setSetting('encode_key', key);
+        return res.status(200).json({ ok: true });
+      }
+
+      /* --- خلص ترميز الحصة: نحدّث لينك الحصة --- */
+      if (action === 'encode-done') {
+        const dvid = String(b.id || '').trim();
+        const durl = String(b.url || '').trim();
+        if (!dvid || !/^https?:\/\//i.test(durl)) return res.status(400).json({ error: 'bad_input' });
+        const dv = await courses.updateVideo(dvid, { url: durl, provider: provider(durl) });
+        if (!dv) return res.status(404).json({ error: 'not_found' });
+        await courses.setVideoEncode(dvid, 'done', { url: durl });
+        return res.status(200).json({ ok: true, video: dv });
       }
 
       /* --- روابط رفع لدفعة ملفات (للترميز التلقائي) --- */
