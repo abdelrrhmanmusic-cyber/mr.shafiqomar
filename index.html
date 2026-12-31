@@ -1557,9 +1557,12 @@ document.addEventListener('click', e => {
     const sub = card && card.querySelector('.course-subject');
     const pills = card ? Array.from(card.querySelectorAll('.meta-pill')).map(p => p.textContent.trim()) : [];
     const pr = card && card.querySelector('.course-price b');
+    const gid = card ? card.getAttribute('data-grade') : '';
+    let gname = '';
+    try { if (gid && typeof gradeById === 'function') gname = gradeById(gid).name || ''; } catch (err) {}
     window.soBuyOpen({
       title: t ? t.textContent.trim() : 'كورس',
-      meta: [sub ? sub.textContent.trim() : ''].concat(pills).filter(Boolean).join(' · '),
+      meta: [gname, sub ? sub.textContent.trim() : ''].concat(pills).filter(Boolean).join(' · '),
       price: pr ? (pr.textContent.trim() + ' ج.م') : ''
     });
     return;
@@ -1712,3 +1715,5 @@ renderStages(); renderCourses(); renderPkgMenu(); renderPackages(); renderReason
 
 </body>
 </html>
+
+<!-- rev 2026-12-31T1444 -->
