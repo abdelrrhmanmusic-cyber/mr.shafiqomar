@@ -9,6 +9,15 @@
 <title>بناء الواجب | مستر شفيق عمر</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="stylesheet" href="admin.css">
+<style>
+.fill-add{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:stretch;width:100%}
+.fill-add .inp{width:auto;min-width:0;margin-top:0}
+.fill-add .adm-btn{height:auto;flex:0 0 auto;padding:0 14px;white-space:nowrap}
+.fill-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fill-chip{display:inline-flex;align-items:center;gap:6px;background:var(--chip,#F3ECDC);color:var(--text);border:1px solid var(--line);border-radius:99px;padding:4px 6px 4px 10px;font-size:12.5px;font-weight:600}
+.fill-chip .fill-x{width:20px;height:20px;border-radius:99px;border:0;background:rgba(0,0,0,.07);color:var(--text);font:inherit;font-size:14px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.fill-empty{font-size:12px;color:var(--muted)}
+</style>
 </head>
 <body>
 
@@ -68,7 +77,13 @@
       <button class="adm-btn" type="button" data-tf="false">غلط</button>
     </div>
     <div id="qFillBox" hidden>
-      <label class="adm-field">الإجابة الصح<input class="inp" id="qAnsFill" type="text" placeholder="الكلمة أو العبارة الصح"></label>
+      <div class="adm-field">الإجابات الصح — لو الطالب كتب أي واحدة منهم يتحسب صح
+        <div class="fill-add">
+          <input class="inp" id="qAnsFill" type="text" placeholder="اكتب إجابة صح…">
+          <button class="adm-btn" type="button" id="qAnsAdd">إضافة</button>
+        </div>
+        <div class="fill-chips" id="qAnsChips"></div>
+      </div>
     </div>
     <div id="qEssayBox" hidden><p class="pw-hint">السؤال المقالي بيتحفظ للتصحيح اليدوي.</p></div>
     <label class="adm-field">الدرجة<input class="inp" id="qPoints" type="number" min="1" value="1" inputmode="numeric"></label>
@@ -102,6 +117,28 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const KEY = 'so-admin-token';
 const KIND = 'homework';
 const QKIND = { mcq: 'اختياري', tf: 'صح وغلط', fill: 'أكمل', essay: 'مقالي' };
+let FILL = [];
+function splitAns(s){ return String(s == null ? '' : s).split('|').map(x => x.trim()).filter(Boolean); }
+function paintChips(){
+  const host = $('#qAnsChips');
+  if (!host) return;
+  host.innerHTML = FILL.length
+    ? FILL.map((a, i) => '<span class="fill-chip">' + esc(a) + '<button type="button" class="fill-x" data-delans="' + i + '" aria-label="حذف">×</button></span>').join('')
+    : '<span class="fill-empty">لسه مفيش إجابات — اكتب إجابة ودوس «إضافة».</span>';
+  $$('#qAnsChips [data-delans]').forEach(b => b.addEventListener('click', () => {
+    FILL.splice(Number(b.dataset.delans), 1);
+    paintChips();
+  }));
+}
+function addFillAnswer(){
+  const inp = $('#qAnsFill');
+  const v = inp.value.trim();
+  if (!v) return false;
+  if (FILL.indexOf(v) === -1) FILL.push(v);
+  inp.value = '';
+  paintChips();
+  return true;
+}
 const P = new URLSearchParams(location.search);
 const VID = P.get('vid') || '';
 const VNAME = P.get('name') || '';
@@ -186,7 +223,9 @@ function openQ(q){
   QPICK = q && q.kind === 'mcq' ? Number(q.answer) || 0 : 0;
   const ch = (q && q.choices && q.choices.length) ? q.choices : ['', '', '', ''];
   for (let i = 0; i < 4; i++) $('#qOpt' + i).value = ch[i] || '';
-  $('#qAnsFill').value = q && q.kind === 'fill' ? q.answer : '';
+  FILL = q && q.kind === 'fill' ? splitAns(q.answer) : [];
+  $('#qAnsFill').value = '';
+  paintChips();
   paintQForm();
   $('#qModal').hidden = false;
   $('#qText').focus();
@@ -203,6 +242,8 @@ function paintQForm(){
 function closeQ(){ $('#qModal').hidden = true; QID = null; }
 
 $('#qKind').addEventListener('change', paintQForm);
+$('#qAnsAdd').addEventListener('click', addFillAnswer);
+$('#qAnsFill').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); addFillAnswer(); } });
 $$('#qTfBox .adm-btn').forEach(b => b.addEventListener('click', () => { QTF = b.dataset.tf; paintQForm(); }));
 $$('#qMcqBox .q-pick').forEach((b, i) => b.addEventListener('click', () => { QPICK = i; paintQForm(); }));
 $('#qCancel').addEventListener('click', closeQ);
@@ -219,9 +260,9 @@ $('#qSave').addEventListener('click', async () => {
   } else if (kind === 'tf'){
     body.answer = QTF;
   } else if (kind === 'fill'){
-    const a = $('#qAnsFill').value.trim();
-    if (!a){ toast('اكتب الإجابة الصح'); return; }
-    body.answer = a;
+    addFillAnswer();
+    if (!FILL.length){ toast('اكتب الإجابة الصح'); return; }
+    body.answer = FILL.join(' | ');
   } else {
     body.answer = '';
   }
