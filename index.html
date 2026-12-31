@@ -1557,7 +1557,7 @@ renderStages(); renderCourses(); renderPkgMenu(); renderPackages(); renderReason
   } catch (e) {}
 })();
 
-/* ===== كورسات لوحة التحكم (رفع المستوى) ===== */
+/* ===== كورسات لوحة التحكم (رفع الكورسات) ===== */
 (function loadDbCourses(){
   const base = (window.SO_CONFIG && window.SO_CONFIG.apiBase) || '';
   fetch(base + '/api/courses').then(r => r.json()).then(d => {

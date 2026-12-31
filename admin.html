@@ -781,7 +781,7 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
   .adm-table-wrap{border:0;background:none}
 }
 
-/* ===== تابات الأدمن + رفع المستوى ===== */
+/* ===== تابات الأدمن + رفع الكورسات ===== */
 .adm-tabs{display:flex;gap:6px;margin:0 0 18px;border-bottom:1px solid var(--line)}
 .adm-tab{background:none;border:0;padding:11px 16px;font-family:var(--font-head);font-size:15px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
 .adm-tab.is-active{color:var(--text);border-bottom-color:var(--accent)}
@@ -947,7 +947,7 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
 
     <nav class="adm-tabs" id="admTabs">
       <button class="adm-tab is-active" data-tab="accounts" type="button">الحسابات</button>
-      <button class="adm-tab" data-tab="levels" type="button">رفع المستوى</button>
+      <button class="adm-tab" data-tab="levels" type="button">رفع الكورسات</button>
     </nav>
 
     <div id="tabAccounts">
@@ -1325,7 +1325,7 @@ $('#refreshBtn').addEventListener('click', loadAccounts);
 $('#logoutBtn').addEventListener('click', () => { sessionStorage.removeItem(KEY); showLogin(); });
 
 
-/* ===== تابات: الحسابات / رفع المستوى ===== */
+/* ===== تابات: الحسابات / رفع الكورسات ===== */
 let ACC_ROWS = [];
 function paintAccounts(){
   const q = ($('#accSearch').value || '').trim().toLowerCase();
@@ -1348,12 +1348,12 @@ $$('.adm-tab').forEach(btn => btn.addEventListener('click', () => {
   const levels = btn.dataset.tab === 'levels';
   Object.keys(TABS).forEach(k => { TABS[k].hidden = k !== btn.dataset.tab; });
   const h1 = document.querySelector('.adm-title h1');
-  if (h1) h1.textContent = levels ? 'رفع المستوى' : 'الحسابات المسجلة';
+  if (h1) h1.textContent = levels ? 'رفع الكورسات' : 'الحسابات المسجلة';
   const cnt = $('#admCount'); if (cnt) cnt.hidden = levels;
   if (levels) loadLevels();
 }));
 
-/* ===== رفع المستوى ===== */
+/* ===== رفع الكورسات ===== */
 const LV_STAGES = [
   { name:'المرحلة الابتدائية', grades:[['g4','رابعة ابتدائي'],['g5','خامسة ابتدائي'],['g6','سادسة ابتدائي']] },
   { name:'المرحلة الإعدادية العامة', grades:[['p1','أولى إعدادي عام'],['p2','تانية إعدادي عام'],['p3','تالتة إعدادي عام']] },
