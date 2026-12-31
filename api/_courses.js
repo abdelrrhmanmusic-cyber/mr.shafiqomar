@@ -137,6 +137,18 @@ async function addVideo(v) {
   return { id: v.id, courseId: v.courseId, title: v.title || '', url: v.url, provider: v.provider || '' };
 }
 
+async function updateVideo(id, f) {
+  await ensure();
+  const rows = await store.d1('SELECT * FROM videos WHERE id = ?', [id]);
+  if (!rows.length) return null;
+  const cur = rows[0];
+  const title = (f && typeof f.title === 'string') ? f.title : (cur.title || '');
+  const url = (f && typeof f.url === 'string' && f.url) ? f.url : cur.url;
+  const provider = (f && typeof f.provider === 'string' && f.provider) ? f.provider : (cur.provider || '');
+  await store.d1('UPDATE videos SET title = ?, url = ?, provider = ? WHERE id = ?', [title, url, provider, id]);
+  return { id: id, courseId: cur.course_id, title: title, url: url, provider: provider, createdAt: cur.created_at, files: parseFiles(cur.files) };
+}
+
 async function deleteVideo(id) {
   await ensure();
   await store.d1('DELETE FROM videos WHERE id = ?', [id]);
@@ -235,5 +247,5 @@ async function latestAttempt(videoId, accountId, kind) {
   return { id: r.id, kind: r.kind, answers: parseJson(r.answers, {}), score: Number(r.score) || 0, total: Number(r.total) || 0, pending: Number(r.pending) || 0, createdAt: r.created_at };
 }
 
-module.exports = { ensure, listCourses, getCourse, saveCourse, deleteCourse, listVideos, addVideo, deleteVideo, addVideoFile,
+module.exports = { ensure, listCourses, getCourse, saveCourse, deleteCourse, listVideos, addVideo, updateVideo, deleteVideo, addVideoFile,
   listQuestions, saveQuestion, deleteQuestion, reorderQuestions, saveAttempt, listAttempts, latestAttempt };
