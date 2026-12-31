@@ -1069,7 +1069,8 @@ function renderFiles(v){
     if (t.solve){
       const n = FILE_COUNTS ? (FILE_COUNTS[t.solve] || 0) : null;
       if (n === null){
-        return '<span class="lf-tile is-off"><span class="lf-ico">' + t.ico + '</span><span>' + t.t + '</span></span>';
+        const href0 = 'course.html?id=' + encodeURIComponent(courseId) + '&solve=' + t.solve + '&v=' + encodeURIComponent(v.id);
+        return '<a class="lf-tile is-on" href="' + href0 + '"><span class="lf-ico">' + t.ico + '</span><span>' + t.t + '</span></a>';
       }
       if (n > 0){
         const href = 'course.html?id=' + encodeURIComponent(courseId) + '&solve=' + t.solve + '&v=' + encodeURIComponent(v.id);
@@ -1147,7 +1148,7 @@ function qzToken(){ try { return localStorage.getItem('so-token') || sessionStor
 async function loadQuiz(v){
   const box = $('#quizWrap');
   if (box){ box.hidden = true; box.innerHTML = ''; }
-  FILE_COUNTS = v ? { homework: null, exam: null } : null;
+  FILE_COUNTS = v ? (cacheGet('so-counts-' + v.id, 10 * 60 * 1000) || { homework: null, exam: null }) : null;
   if (v) renderFiles(v);
   if (!v) return;
   const tk = qzToken();
@@ -1164,6 +1165,7 @@ async function loadQuiz(v){
   } catch (e) {
     FILE_COUNTS = { homework: 0, exam: 0 };
   }
+  cacheSet('so-counts-' + v.id, FILE_COUNTS);
   if (VIDEOS[current] && VIDEOS[current].id === v.id) renderFiles(v);
 }
 
