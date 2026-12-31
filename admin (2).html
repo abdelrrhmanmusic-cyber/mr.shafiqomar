@@ -825,6 +825,16 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
   .vid-choice{display:flex;gap:8px;margin-top:2px;flex-wrap:wrap}
   .vid-choice[hidden]{display:none}
   .vid-choice .adm-btn{flex:1 1 auto;padding:8px 10px;font-size:12.5px;text-align:center;white-space:nowrap}
+  .lv-vid-del{background:#B3352B;border-color:#B3352B;color:#fff}
+  .lv-vid-del:hover{background:#9c2c24;border-color:#9c2c24;color:#fff}
+  .btn-danger{background:#B3352B;border-color:#B3352B;color:#fff}
+  .btn-danger:hover{background:#9c2c24;border-color:#9c2c24}
+
+  /* ==== إحساس الضغط + منع وميض اللمس ==== */
+  html,body,button,a,input,select,textarea,label,[role="button"]{-webkit-tap-highlight-color:transparent}
+  button,.btn,[role="button"]{transition:transform .1s ease}
+  button:not(:disabled):active,.btn:active,[role="button"]:active{transform:scale(.96)}
+  .card:active,[class*="-card"]:active,[class*="card "]:active,.acc-row:active,.lv-course:active,.search-item:active,.lv-vid:active{transform:scale(.985)}
 </style>
 </head>
 <body>
@@ -987,6 +997,17 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
     </div>
     <div class="pw-actions">
       <button class="adm-btn" type="button" id="vidClose">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div class="pw-modal" id="delModal" hidden>
+  <div class="pw-card" role="dialog" aria-modal="true" aria-labelledby="delTitle">
+    <h3 id="delTitle">هل تريد حذف الفيديو؟</h3>
+    <p class="pw-hint" id="delName"></p>
+    <div class="pw-actions">
+      <button class="btn btn-danger" type="button" id="delYes">نعم</button>
+      <button class="adm-btn" type="button" id="delNo">لا</button>
     </div>
   </div>
 </div>
@@ -1384,16 +1405,9 @@ function lvRenderVideos(list){
   $('#lvVidList').innerHTML = list.map(v => `
     <div class="lv-vid">
       <div class="lv-vmain"><b>${esc(v.title || 'فيديو')}</b><small>${esc(v.url)}</small></div>
-      <button class="adm-btn" type="button" data-del="${v.id}">حذف</button>
+      <button class="adm-btn lv-vid-del" type="button" data-del="${v.id}">حذف</button>
     </div>`).join('');
-  $$('#lvVidList [data-del]').forEach(b => b.addEventListener('click', async () => {
-    try {
-      await apiJson('/api/admin-videos?id=' + encodeURIComponent(b.dataset.del), { method:'DELETE' });
-      toast('تم حذف الفيديو');
-      lvOpenVideos(LV.open);
-      lvLoadCourses();
-    } catch (e) { if (e.message !== 'unauthorized') toast('مش قادر أحذف الفيديو'); }
-  }));
+  $$('#lvVidList [data-del]').forEach(b => b.addEventListener('click', () => askDeleteVideo(b)));
 }
 /* ===== إضافة فيديو: مودال + رفع ===== */
 function vidOpen(){
@@ -1408,6 +1422,48 @@ function vidOpen(){
   $('#vidName').focus();
 }
 function vidClose(){ $('#vidModal').hidden = true; }
+/* ===== حذف فيديو: تأكيد + شيل الصف من غير ما الشاشة تتحرك ===== */
+let DEL_ID = null, DEL_ROW = null;
+function askDeleteVideo(btn){
+  const row = btn.closest('.lv-vid');
+  if (!row) return;
+  DEL_ID = btn.dataset.del; DEL_ROW = row;
+  $('#delName').textContent = (row.querySelector('b') || {}).textContent || '';
+  $('#delModal').hidden = false;
+  $('#delYes').focus();
+}
+function closeDel(){ $('#delModal').hidden = true; DEL_ID = null; DEL_ROW = null; }
+$('#delNo').addEventListener('click', closeDel);
+$('#delModal').addEventListener('click', e => { if (e.target === $('#delModal')) closeDel(); });
+$('#delYes').addEventListener('click', async () => {
+  const id = DEL_ID, row = DEL_ROW;
+  closeDel();
+  if (!id || !row) return;
+  const list = $('#lvVidList');
+  const only = list.querySelectorAll('.lv-vid').length <= 1;
+  const next = row.nextElementSibling, parent = row.parentNode;
+  row.remove();
+  if (only) list.innerHTML = '<div class="lv-empty">مفيش فيديوهات في الكورس ده لسه.</div>';
+  else lvBumpVideoCount(-1, id);
+  try {
+    await apiJson('/api/admin-videos?id=' + encodeURIComponent(id), { method:'DELETE' });
+    toast('تم حذف الفيديو');
+  } catch (e) {
+    if (e.message === 'unauthorized') return;
+    toast('مش قادر أحذف الفيديو');
+    if (only) list.innerHTML = ''; else parent.insertBefore(row, next);
+    lvBumpVideoCount(1, null);
+    lvOpenVideos(LV.open);
+  }
+});
+function lvBumpVideoCount(delta, id){
+  const c = LV.courses.find(x => x.id === LV.open);
+  if (!c) return;
+  if (delta < 0 && id && Array.isArray(c.videos)) c.videos = c.videos.filter(v => v && v.id !== id);
+  const n = Math.max(0, (c.videos || []).length);
+  const card = document.querySelector('#lvCourses .lv-course[data-id="' + LV.open + '"] small');
+  if (card) card.textContent = card.textContent.replace(/\d+ فيديو/, n + ' فيديو');
+}
 $('#lvVidAdd').addEventListener('click', vidOpen);
 $('#vidClose').addEventListener('click', vidClose);
 $('#vidModal').addEventListener('click', e => { if (e.target === $('#vidModal')) vidClose(); });
