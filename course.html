@@ -656,6 +656,8 @@ html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="s
 
 /* ===== صفحة الكورس ===== */
 .course-page{padding:26px 0 64px}
+.course-page{opacity:0}
+body.so-ready .course-page{opacity:1}
 .crumbs{display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:14px}
 .crumbs a{display:inline-flex;align-items:center;gap:6px;color:var(--gold-ink);text-decoration:none;font-weight:700;font-family:var(--font-head)}
 .crumbs a:hover{text-decoration:underline}
@@ -756,6 +758,11 @@ html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="s
   .solve-q .qz-qt{font-size:13.5px;font-weight:700;line-height:1.9;margin-bottom:10px}
   .solve-foot{display:flex;flex-direction:column;gap:10px}
   .solve-empty{background:var(--surface);border:1px dashed var(--line);border-radius:16px;padding:22px;text-align:center;color:var(--muted);font-size:13px}
+  /* ==== انتقال ناعم بين الصفحات ==== */
+  body{opacity:0;animation:soPageIn .26s ease-out forwards}
+  @keyframes soPageIn{to{opacity:1}}
+  html.soLeaving body{opacity:0;animation:none;transition:opacity .18s ease}
+  @media (prefers-reduced-motion: reduce){body{animation:none;opacity:1}html.soLeaving body{transition:none}}
 </style>
 </head>
 <body>
@@ -891,11 +898,11 @@ html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="s
     </div>
 
     <section class="course-head">
-      <span class="course-badge" id="courseBadge">—</span>
-      <h1 id="courseTitle">بجيب بيانات الكورس…</h1>
+      <span class="course-badge" id="courseBadge"></span>
+      <h1 id="courseTitle"></h1>
       <div class="course-meta" id="courseMeta"></div>
       <div class="course-foot">
-        <div><span class="price" id="coursePrice">—</span><span class="cur">ج.م</span> <s id="courseOld"></s></div>
+        <div><span class="price" id="coursePrice"></span><span class="cur">ج.م</span> <s id="courseOld"></s></div>
         <button class="btn btn-primary" type="button" id="buyBtn">شراء الكورس</button>
         <p class="course-note" id="courseNote">الاشتراك والدفع هيتفتحوا قريب — الحصص بتتفتح لصاحب الكورس.</p>
       </div>
@@ -905,7 +912,7 @@ html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="s
       <div>
         <div class="player" id="player">
           <div class="player-state" id="playerState">
-            <b>بجيب الفيديوهات…</b>
+            <b></b>
           </div>
         </div>
         <div class="qbar" id="qbar" hidden></div>
@@ -914,7 +921,7 @@ html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="s
       </div>
       <aside class="playlist" id="playlistWrap">
         <h2>حصص الكورس</h2>
-        <div id="playlist"><p class="pl-empty">بجيب الفيديوهات…</p></div>
+        <div id="playlist"><p class="pl-empty"></p></div>
       </aside>
     </div>
   </div>
@@ -1391,9 +1398,11 @@ async function submitSolve(btn){
 }
 
 (async function load(){
+  setTimeout(() => document.body.classList.add('so-ready'), 4000);
   if (!courseId){
     statePanel('<b>مفيش كورس متحدد</b><span>ارجع للكورسات واختار كورس من صفك.</span><a class="btn btn-primary" href="index.html#courses">كل الكورسات</a>');
-    playlistEl.innerHTML = '<p class="pl-empty">—</p>';
+    playlistEl.innerHTML = '<p class="pl-empty"></p>';
+    document.body.classList.add('so-ready');
     return;
   }
   try {
@@ -1401,17 +1410,32 @@ async function submitSolve(btn){
     const d = await r.json();
     if (!d || !d.ok || !d.course){
       statePanel('<b>مش لاقي الكورس ده</b><span>يمكن الكورس اتشال أو اللينك مش صح.</span><a class="btn btn-primary" href="index.html#courses">كل الكورسات</a>');
-      playlistEl.innerHTML = '<p class="pl-empty">—</p>';
+      playlistEl.innerHTML = '<p class="pl-empty"></p>';
+      document.body.classList.add('so-ready');
       return;
     }
     renderCourse(d.course);
     VIDEOS = Array.isArray(d.videos) ? d.videos : [];
     renderVideos();
-    if (SOLVE_SEC) openSolve();
+    if (SOLVE_SEC) await openSolve();
+    document.body.classList.add('so-ready');
   } catch (e) {
     statePanel('<b>مش قادر أجيب الكورس دلوقتي</b><span>جرّب تحدّث الصفحة كمان شوية.</span>');
+    document.body.classList.add('so-ready');
   }
 })();
+/* انتقال ناعم: الصفحة تتلاشى قبل ما تنتقل */
+document.addEventListener('click', function (e) {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  var a = e.target.closest ? e.target.closest('a[href]') : null;
+  if (!a) return;
+  var href = a.getAttribute('href') || '';
+  if (!href || href.charAt(0) === '#' || a.target === '_blank' || a.hasAttribute('download')) return;
+  if (a.origin && a.origin !== location.origin) return;
+  e.preventDefault();
+  document.documentElement.classList.add('soLeaving');
+  setTimeout(function () { location.href = a.href; }, 170);
+});
 </script>
 
 </body>
