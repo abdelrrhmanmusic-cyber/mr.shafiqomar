@@ -1283,7 +1283,7 @@ async function openSolve(){
   if (back) back.href = 'course.html?id=' + encodeURIComponent(courseId);
   const bt = $('#backText'); if (bt) bt.textContent = 'رجوع للحصة';
   let host = $('#solveView');
-  if (!host){ host = document.createElement('div'); host.className = 'solve-view'; host.id = 'solveView'; document.querySelector('.wrap').appendChild(host); }
+  if (!host){ host = document.createElement('div'); host.className = 'solve-view'; host.id = 'solveView'; (document.querySelector('main .wrap') || document.querySelector('.wrap')).appendChild(host); }
   if (!v){ host.innerHTML = '<div class="solve-empty">مفيش حصة متحددة.</div>'; return; }
   document.title = solveLabel(sec) + ' ' + (v.title || '') + ' | مستر شفيق عمر';
   const headHtml = '<div class="solve-head"><h1>' + esc(solveLabel(sec) + ' ' + (v.title || '')) + '</h1><p>جاوب على كل الأسئلة وسلّم، ودرجتك تظهر في آخر الصفحة.</p></div>';
