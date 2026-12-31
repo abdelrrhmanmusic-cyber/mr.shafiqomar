@@ -218,12 +218,18 @@ async function listAttempts(videoId) {
   }));
 }
 
-async function latestAttempt(videoId, accountId) {
+async function latestAttempt(videoId, accountId, kind) {
   await ensure();
-  const rows = await store.d1(
-    'SELECT * FROM attempts WHERE video_id = ? AND account_id = ? ORDER BY created_at DESC LIMIT 1',
-    [videoId, accountId]
-  );
+  const sec = (kind === 'homework' || kind === 'exam') ? kind : '';
+  const rows = sec
+    ? await store.d1(
+      'SELECT * FROM attempts WHERE video_id = ? AND account_id = ? AND kind = ? ORDER BY created_at DESC LIMIT 1',
+      [videoId, accountId, sec]
+    )
+    : await store.d1(
+      'SELECT * FROM attempts WHERE video_id = ? AND account_id = ? ORDER BY created_at DESC LIMIT 1',
+      [videoId, accountId]
+    );
   if (!rows.length) return null;
   const r = rows[0];
   return { id: r.id, kind: r.kind, answers: parseJson(r.answers, {}), score: Number(r.score) || 0, total: Number(r.total) || 0, pending: Number(r.pending) || 0, createdAt: r.created_at };

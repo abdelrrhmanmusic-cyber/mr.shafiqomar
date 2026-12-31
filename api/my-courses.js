@@ -111,7 +111,7 @@ module.exports = async function handler(req, res) {
  if (examVideo) {
  const section = String(q.section || 'exam') === 'homework' ? 'homework' : 'exam';
  const qs = await courses.listQuestions(examVideo, section);
- const mine = await courses.latestAttempt(examVideo, acc.id);
+ const mine = await courses.latestAttempt(examVideo, acc.id, section);
  return res.status(200).json({ ok: true, questions: qs.map(publicQuestion), mine: mine });
  }
  return res.status(200).json({ ok: true, courses: [] });
