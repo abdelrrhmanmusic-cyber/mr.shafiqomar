@@ -710,6 +710,16 @@ html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="s
   button,.btn,[role="button"]{transition:transform .1s ease}
   button:not(:disabled):active,.btn:active,[role="button"]:active{transform:scale(.96)}
   .card:active,[class*="-card"]:active,[class*="card "]:active,.acc-row:active,.lv-course:active,.search-item:active,.lv-vid:active{transform:scale(.985)}
+
+  /* ==== ملفات الحصة: واجب / امتحان / ملخص ==== */
+  .lesson-files{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  .lesson-files[hidden]{display:none}
+  .lf-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px 8px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);text-decoration:none;font:inherit;font-size:12.5px;font-weight:700;text-align:center;transition:transform .1s ease,border-color .15s ease;-webkit-tap-highlight-color:transparent}
+  .lf-tile:active{transform:scale(.97)}
+  .lf-ico{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--surface-2);color:var(--accent)}
+  .lf-ico svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .lf-tile.is-off{opacity:.45;pointer-events:none}
+  .lf-tile.is-off .lf-ico{background:transparent;border:1px dashed var(--line)}
 </style>
 </head>
 <body>
@@ -863,6 +873,7 @@ html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="s
           </div>
         </div>
         <div class="qbar" id="qbar" hidden></div>
+        <div class="lesson-files" id="lessonFiles" hidden></div>
       </div>
       <aside class="playlist" id="playlistWrap">
         <h2>حصص الكورس</h2>
@@ -992,12 +1003,36 @@ function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '
 
 function statePanel(html){ SOVideo.destroy(); playerEl.innerHTML = '<div class="player-state">' + html + '</div>'; }
 
+/* ملفات الحصة تحت الفيديو */
+const FILE_TILES = [
+  { k: 'homework', t: 'واجب', ico: '<svg viewBox="0 0 24 24"><path d="M8 4h8l4 4v12H4V4z"/><path d="M8 12h8M8 16h5"/></svg>' },
+  { k: 'exam', t: 'الامتحان', ico: '<svg viewBox="0 0 24 24"><path d="M6 4h9l3 3v13H6z"/><path d="M9 12l2 2 4-4"/></svg>' },
+  { k: 'summary', t: 'ملف الملخص', ico: '<svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>' }
+];
+function renderFiles(v){
+  const box = $('#lessonFiles');
+  if (!box) return;
+  const files = (v && v.files) || {};
+  box.hidden = !v;
+  if (!v) return;
+  box.innerHTML = FILE_TILES.map(t => {
+    const f = files[t.k];
+    const on = !!(f && f.url);
+    if (on){
+      return '<a class="lf-tile is-on" href="' + esc(f.url) + '" target="_blank" rel="noopener">' +
+        '<span class="lf-ico">' + t.ico + '</span><span>' + t.t + '</span></a>';
+    }
+    return '<span class="lf-tile is-off"><span class="lf-ico">' + t.ico + '</span><span>' + t.t + '</span></span>';
+  }).join('');
+}
+
 function playVideo(i){
   const v = VIDEOS[i]; if (!v) return;
   if (!v.url){
     SOVideo.destroy();
     playerEl.innerHTML = '<div class="player-state"><b>' + esc(v.title || 'الحصة دي') + '</b><span>فيديو الحصة دي هيتضاف قريب.</span></div>';
     current = i;
+    renderFiles(v);
     $$('#playlist .pl-item').forEach((b, k) => b.classList.toggle('is-active', k === i));
     return;
   }
@@ -1005,6 +1040,7 @@ function playVideo(i){
   const q = $('#qbar');
   if (q){ q.hidden = true; q.innerHTML = ''; }
   SOVideo.mount(playerEl, v, { qualityHost: q });
+  renderFiles(v);
   $$('#playlist .pl-item').forEach((b, k) => b.classList.toggle('is-active', k === i));
 }
 
@@ -1039,6 +1075,7 @@ function renderVideos(){
 function showLockedLesson(v){
   $$('#playlist .pl-item').forEach(b => b.classList.remove('is-active'));
   SOVideo.destroy();
+  renderFiles(null);
   playerEl.innerHTML = '<div class="player-state"><b>' + esc(v.title || 'الحصة دي') + ' محتاجة اشتراك</b>' +
     '<span>الحصة الأولى مفتوحة مجاناً. عشان تتفرج على باقي الحصص، اشترك في الكورس.</span>' +
     '<a class="btn btn-primary" href="checkout.html?id=' + encodeURIComponent(courseId) + '">اشترك في الكورس</a></div>';
