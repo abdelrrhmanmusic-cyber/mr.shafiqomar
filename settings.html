@@ -687,6 +687,12 @@ html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="s
 .toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);z-index:120;background:var(--green-900);color:var(--cream);padding:12px 20px;border-radius:12px;font-size:13.5px;box-shadow:var(--shadow-lg);opacity:0;pointer-events:none;transition:opacity .25s var(--ease), transform .25s var(--ease);max-width:90vw;text-align:center}
 .toast.is-on{opacity:1;transform:translate(-50%,0)}
 html[data-theme="dark"] .toast{background:var(--surface-2);border:1px solid var(--line);color:var(--text)}
+
+  /* ==== إحساس الضغط + منع وميض اللمس ==== */
+  html,body,button,a,input,select,textarea,label,[role="button"]{-webkit-tap-highlight-color:transparent}
+  button,.btn,[role="button"]{transition:transform .1s ease}
+  button:not(:disabled):active,.btn:active,[role="button"]:active{transform:scale(.96)}
+  .card:active,[class*="-card"]:active,[class*="card "]:active,.acc-row:active,.lv-course:active,.search-item:active,.lv-vid:active{transform:scale(.985)}
 </style>
 </head>
 <body class="auth-page">
