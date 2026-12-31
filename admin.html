@@ -1667,6 +1667,8 @@ $('#resClose').addEventListener('click', () => { $('#resModal').hidden = true; }
 
 /* ===== ملفات الحصة: واجب / امتحان / ملخص ===== */
 const FILE_KINDS = [
+  { k: 'homework', t: 'واجب' },
+  { k: 'exam', t: 'الامتحان' },
   { k: 'summary', t: 'ملف الملخص' }
 ];
 let ATT_VID = null, ATT_KIND = null, ATT_BTN = null;
