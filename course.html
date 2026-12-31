@@ -738,6 +738,8 @@ body.so-ready .course-page{opacity:1}
   .qz-opt.is-on{border-color:var(--accent);background:var(--surface);font-weight:700}
   .qz-opt.is-ok{border-color:#0E7C5A;color:#0E7C5A;font-weight:700}
   .qz-opt.is-bad{border-color:#B3352B;color:#B3352B}
+.qz-ltr{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--chip);color:var(--text);font-size:14px;font-weight:700;line-height:1.05}
+.qz-opt.is-on .qz-ltr{background:var(--accent);color:var(--accent-contrast)}
   .qz-inp{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2);color:var(--text);font:inherit;font-size:12.5px}
   .qz-tf{display:flex;gap:8px}
   .qz-tf .qz-opt{flex:1;justify-content:center;margin:0}
@@ -1202,13 +1204,15 @@ function quizCard(sec){
     body + result + '</div>';
 }
 
+const QLTRS = ['أ','ب','ج','د'];
+function QLTR(i){ return '<span class="qz-ltr">' + (QLTRS[i] || (i + 1)) + '</span>'; }
 function questionHtml(q, i, sec, mine){
   const given = mine && mine.answers ? mine.answers[q.id] : QZ.answers[sec][q.id];
   const locked = !!mine;
   const num = '<div class="qz-qt">' + (i + 1) + '. ' + esc(q.text) + '</div>';
   if (q.kind === 'mcq'){
     return '<div class="qz-q">' + num + (q.choices || []).map((c, ci) =>
-      '<button class="qz-opt' + (String(given) === String(ci) ? ' is-on' : '') + '" type="button" data-q="' + q.id + '" data-sec="' + sec + '" data-v="' + ci + '"' + (locked ? ' disabled' : '') + '>' + esc(c) + '</button>'
+      '<button class="qz-opt' + (String(given) === String(ci) ? ' is-on' : '') + '" type="button" data-q="' + q.id + '" data-sec="' + sec + '" data-v="' + ci + '"' + (locked ? ' disabled' : '') + '>' + QLTR(ci) + esc(c) + '</button>'
     ).join('') + '</div>';
   }
   if (q.kind === 'tf'){
@@ -1363,8 +1367,8 @@ function solveQHtml(q, i, locked){
   const num = '<div class="qz-qt">' + (i + 1) + '. ' + esc(q.text) + '</div>';
   const dis = locked ? ' disabled' : '';
   if (q.kind === 'mcq'){
-    return '<div class="solve-q">' + num + (q.choices || []).map(c =>
-      '<button class="qz-opt' + (String(given) === String(c) ? ' is-on' : '') + '" type="button" data-q="' + q.id + '" data-v="' + esc(c) + '"' + dis + '>' + esc(c) + '</button>'
+    return '<div class="solve-q">' + num + (q.choices || []).map((c, ci) =>
+      '<button class="qz-opt' + (String(given) === String(c) ? ' is-on' : '') + '" type="button" data-q="' + q.id + '" data-v="' + esc(c) + '"' + dis + '>' + QLTR(ci) + esc(c) + '</button>'
     ).join('') + '</div>';
   }
   if (q.kind === 'tf'){
