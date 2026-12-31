@@ -651,6 +651,12 @@ html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="s
 .acct-foot a:hover,.acct-foot button:hover,.acct-list a:hover{background:var(--chip)}
 .acct-foot svg,.acct-list svg{width:19px;height:19px;flex:0 0 auto}
 .acct-foot .logout{color:#B4462F}
+
+  /* ==== إحساس الضغط + منع وميض اللمس ==== */
+  html,body,button,a,input,select,textarea,label,[role="button"]{-webkit-tap-highlight-color:transparent}
+  button,.btn,[role="button"]{transition:transform .1s ease}
+  button:not(:disabled):active,.btn:active,[role="button"]:active{transform:scale(.96)}
+  .card:active,[class*="-card"]:active,[class*="card "]:active,.acc-row:active,.lv-course:active,.search-item:active,.lv-vid:active{transform:scale(.985)}
 </style>
 </head>
 <body>
@@ -1520,7 +1526,7 @@ $$('.main-nav a, .drawer-nav a').forEach(a => a.addEventListener('click', () => 
 }));
 
 /* صفحات المرحلة التالية — تتحول إلى true عند بناء الصفحات */
-const PAGES_READY = { login:true, signup:true, course:true, checkout:false };
+const PAGES_READY = { login:true, signup:true, course:false, checkout:false };
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href]'); if (!a) return;
   const href = a.getAttribute('href') || '';
