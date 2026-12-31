@@ -89,7 +89,18 @@ module.exports = async function handler(req, res) {
 
   try {
     if (req.method === 'GET') {
-      const courseId = String((req.query && req.query.course) || '').trim();
+      const q = req.query || {};
+      const qVideo = String(q.questions || '').trim();
+      if (qVideo) return res.status(200).json({ ok: true, questions: await courses.listQuestions(qVideo) });
+      const rVideo = String(q.results || '').trim();
+      if (rVideo) {
+        return res.status(200).json({
+          ok: true,
+          attempts: await courses.listAttempts(rVideo),
+          questions: await courses.listQuestions(rVideo)
+        });
+      }
+      const courseId = String(q.course || '').trim();
       if (!courseId) return res.status(400).json({ error: 'bad_course' });
       return res.status(200).json({ ok: true, videos: await courses.listVideos(courseId) });
     }
@@ -120,6 +131,32 @@ module.exports = async function handler(req, res) {
         });
       }
 
+      /* --- أسئلة الواجب والامتحان --- */
+      if (action === 'save-question') {
+        const videoId = String(b.videoId || '').trim();
+        const text = String(b.text || '').trim();
+        const kind = String(b.kind || '').trim();
+        if (!videoId || !text) return res.status(400).json({ error: 'bad_question' });
+        if (['mcq', 'tf', 'fill', 'essay'].indexOf(kind) === -1) return res.status(400).json({ error: 'bad_kind' });
+        const choices = Array.isArray(b.choices) ? b.choices.map(x => String(x || '').trim()).filter(Boolean) : [];
+        if (kind === 'mcq' && choices.length < 2) return res.status(400).json({ error: 'need_choices' });
+        const q = {
+          id: String(b.id || ('q' + crypto.randomBytes(6).toString('hex'))).trim(),
+          videoId: videoId, kind: kind, text: text, choices: kind === 'mcq' ? choices : [],
+          answer: String(b.answer == null ? '' : b.answer), points: Math.max(1, Number(b.points) || 1),
+          section: String(b.section || 'exam') === 'homework' ? 'homework' : 'exam'
+        };
+        await courses.saveQuestion(q);
+        return res.status(200).json({ ok: true, id: q.id });
+      }
+      if (action === 'reorder-questions') {
+        const videoId = String(b.videoId || '').trim();
+        const ids = Array.isArray(b.ids) ? b.ids.map(x => String(x)) : [];
+        if (!videoId || !ids.length) return res.status(400).json({ error: 'bad_reorder' });
+        await courses.reorderQuestions(videoId, ids);
+        return res.status(200).json({ ok: true });
+      }
+
       /* --- حفظ ملف (واجب / امتحان / ملخص) على الحصة --- */
       if (action === 'attach') {
         const videoId = String(b.videoId || '').trim();
@@ -146,7 +183,13 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ok: true, video: await courses.addVideo(v) });
     }
     if (req.method === 'DELETE') {
-      const id = String((req.query && req.query.id) || '').trim();
+      const q = req.query || {};
+      const qid = String(q.qid || '').trim();
+      if (qid) {
+        await courses.deleteQuestion(qid);
+        return res.status(200).json({ ok: true });
+      }
+      const id = String(q.id || '').trim();
       if (!id) return res.status(400).json({ error: 'bad_id' });
       await courses.deleteVideo(id);
       return res.status(200).json({ ok: true });
