@@ -829,6 +829,12 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
   .lv-vid-del:hover{background:#9c2c24;border-color:#9c2c24;color:#fff}
   .btn-danger{background:#B3352B;border-color:#B3352B;color:#fff}
   .btn-danger:hover{background:#9c2c24;border-color:#9c2c24}
+
+  /* ==== إحساس الضغط + منع وميض اللمس ==== */
+  html,body,button,a,input,select,textarea,label,[role="button"]{-webkit-tap-highlight-color:transparent}
+  button,.btn,[role="button"]{transition:transform .1s ease}
+  button:not(:disabled):active,.btn:active,[role="button"]:active{transform:scale(.96)}
+  .card:active,[class*="-card"]:active,[class*="card "]:active,.acc-row:active,.lv-course:active,.search-item:active,.lv-vid:active{transform:scale(.985)}
 </style>
 </head>
 <body>
