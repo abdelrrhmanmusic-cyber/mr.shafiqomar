@@ -758,11 +758,6 @@ body.so-ready .course-page{opacity:1}
   .solve-q .qz-qt{font-size:13.5px;font-weight:700;line-height:1.9;margin-bottom:10px}
   .solve-foot{display:flex;flex-direction:column;gap:10px}
   .solve-empty{background:var(--surface);border:1px dashed var(--line);border-radius:16px;padding:22px;text-align:center;color:var(--muted);font-size:13px}
-  /* ==== انتقال ناعم بين الصفحات ==== */
-  body{opacity:0;animation:soPageIn .26s ease-out forwards}
-  @keyframes soPageIn{to{opacity:1}}
-  html.soLeaving body{opacity:0;animation:none;transition:opacity .18s ease}
-  @media (prefers-reduced-motion: reduce){body{animation:none;opacity:1}html.soLeaving body{transition:none}}
 </style>
 </head>
 <body>
@@ -1089,6 +1084,26 @@ function renderFiles(v){
   }).join('');
 }
 
+/* تجهيز أسئلة الحصة قبل ما الطالب يدوس (من غير أي تدخّل في التنقل) */
+function warmQuestions(){
+  const tk = qzToken();
+  if (!tk) return;
+  const v = VIDEOS[current];
+  if (!v) return;
+  QZ_SECTIONS.forEach(function (sec) {
+    const key = 'so-q-' + v.id + '-' + sec.k;
+    if (cacheGet(key, 60 * 1000)) return;
+    fetch('/api/my-courses?exam=' + encodeURIComponent(v.id) + '&section=' + sec.k, { headers: { Authorization: 'Bearer ' + tk } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d) cacheSet(key, d); })
+      .catch(function () {});
+  });
+}
+document.addEventListener('pointerdown', function (e) {
+  const a = e.target.closest ? e.target.closest('a[href*="solve="]') : null;
+  if (a) warmQuestions();
+}, true);
+
 function playVideo(i){
   const v = VIDEOS[i]; if (!v) return;
   if (!v.url){
@@ -1400,7 +1415,7 @@ async function submitSolve(btn){
     const d = await r.json();
     if (!r.ok || !d.ok) throw new Error(d.error || 'failed');
     SOLVE.mine = { score: d.score, total: d.total, pending: d.pending, answers: SOLVE.answers };
-    try { sessionStorage.removeItem('so-q-' + SOLVE.videoId + '-' + SOLVE.sec); } catch (e) {}
+    try { localStorage.removeItem('so-q-' + SOLVE.videoId + '-' + SOLVE.sec); } catch (e) {}
     renderSolve($('#solveView').querySelector('.solve-head').outerHTML);
     const res = $('#solveView .qz-result');
     if (res) res.scrollIntoView({ block: 'center' });
@@ -1411,7 +1426,7 @@ async function submitSolve(btn){
 
 function cacheGet(key, ttl){
   try {
-    const raw = sessionStorage.getItem(key);
+    const raw = localStorage.getItem(key);
     if (!raw) return null;
     const o = JSON.parse(raw);
     if (!o || !o.d) return null;
@@ -1420,7 +1435,7 @@ function cacheGet(key, ttl){
   } catch (e) { return null; }
 }
 function cacheSet(key, d){
-  try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
+  try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
 }
 
 (async function load(){
@@ -1464,46 +1479,6 @@ function cacheSet(key, d){
     document.body.classList.add('so-ready');
   }
 })();
-/* انتقال ناعم: الصفحة تتلاشى قبل ما تنتقل */
-document.addEventListener('click', function (e) {
-  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  var a = e.target.closest ? e.target.closest('a[href]') : null;
-  if (!a) return;
-  var href = a.getAttribute('href') || '';
-  if (!href || href.charAt(0) === '#' || a.target === '_blank' || a.hasAttribute('download')) return;
-  if (a.origin && a.origin !== location.origin) return;
-  e.preventDefault();
-  document.documentElement.classList.add('soLeaving');
-  var go = function () { location.href = a.href; };
-  var work = null;
-  try {
-    var u = new URL(a.href);
-    if (u.pathname.indexOf('course.html') > -1) {
-      var vid = u.searchParams.get('v');
-      var sec = u.searchParams.get('solve');
-      var cid = u.searchParams.get('id');
-      if (sec && vid) {
-        var tk = qzToken();
-        if (tk) {
-          work = fetch('/api/my-courses?exam=' + encodeURIComponent(vid) + '&section=' + sec, { headers: { Authorization: 'Bearer ' + tk } })
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (d) { if (d) cacheSet('so-q-' + vid + '-' + sec, d); })
-            .catch(function () {});
-        }
-      } else if (cid) {
-        work = fetch(API_BASE + '/api/courses?id=' + encodeURIComponent(cid))
-          .then(function (r) { return r.json(); })
-          .then(function (d) { if (d && d.ok && d.course) cacheSet('so-course-' + cid, d); })
-          .catch(function () {});
-      }
-    }
-  } catch (err) {}
-  if (work) {
-    Promise.race([work, new Promise(function (res) { setTimeout(res, 1200); })]).then(function () { setTimeout(go, 120); });
-  } else {
-    setTimeout(go, 170);
-  }
-});
 </script>
 
 </body>

@@ -881,11 +881,6 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
   .so-sel-opt{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:11px 12px;border:0;border-radius:10px;background:transparent;color:var(--text);font:inherit;text-align:start;cursor:pointer}
   .so-sel-opt:hover{background:var(--surface-2)}
   .so-sel-opt.is-on{background:var(--surface-2);font-weight:700}
-  /* ==== انتقال ناعم بين الصفحات ==== */
-  body{opacity:0;animation:soPageIn .26s ease-out forwards}
-  @keyframes soPageIn{to{opacity:1}}
-  html.soLeaving body{opacity:0;animation:none;transition:opacity .18s ease}
-  @media (prefers-reduced-motion: reduce){body{animation:none;opacity:1}html.soLeaving body{transition:none}}
 </style>
 </head>
 <body>
@@ -1902,18 +1897,6 @@ loadAccounts();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
-/* انتقال ناعم: الصفحة تتلاشى قبل ما تنتقل */
-document.addEventListener('click', function (e) {
-  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  var a = e.target.closest ? e.target.closest('a[href]') : null;
-  if (!a) return;
-  var href = a.getAttribute('href') || '';
-  if (!href || href.charAt(0) === '#' || a.target === '_blank' || a.hasAttribute('download')) return;
-  if (a.origin && a.origin !== location.origin) return;
-  e.preventDefault();
-  document.documentElement.classList.add('soLeaving');
-  setTimeout(function () { location.href = a.href; }, 170);
-});
 </script>
 </body>
 </html>

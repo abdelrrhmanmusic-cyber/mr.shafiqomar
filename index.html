@@ -657,11 +657,6 @@ html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="s
   button,.btn,[role="button"]{transition:transform .1s ease}
   button:not(:disabled):active,.btn:active,[role="button"]:active{transform:scale(.96)}
   .card:active,[class*="-card"]:active,[class*="card "]:active,.acc-row:active,.lv-course:active,.search-item:active,.lv-vid:active{transform:scale(.985)}
-  /* ==== انتقال ناعم بين الصفحات ==== */
-  body{opacity:0;animation:soPageIn .26s ease-out forwards}
-  @keyframes soPageIn{to{opacity:1}}
-  html.soLeaving body{opacity:0;animation:none;transition:opacity .18s ease}
-  @media (prefers-reduced-motion: reduce){body{animation:none;opacity:1}html.soLeaving body{transition:none}}
 </style>
 </head>
 <body>
@@ -1527,6 +1522,25 @@ document.addEventListener('click', e => {
   e.preventDefault();
   toast('الاشتراك والدفع هيتفتحوا قريب');
 });
+document.addEventListener('pointerdown', function (e) {
+  const a = e.target.closest ? e.target.closest('a[href*="course.html?id="]') : null;
+  if (!a) return;
+  try {
+    const u = new URL(a.href);
+    const cid = u.searchParams.get('id');
+    if (!cid) return;
+    const key = 'so-course-' + cid;
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) { const o = JSON.parse(raw); if (o && Date.now() - (o.t || 0) < 5 * 60 * 1000) return; }
+    } catch (err) {}
+    fetch('/api/courses?id=' + encodeURIComponent(cid))
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.ok && d.course) { try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), d: d })); } catch (e) {} } })
+      .catch(function () {});
+  } catch (err) {}
+}, true);
+
 $$('.main-nav a, .drawer-nav a').forEach(a => a.addEventListener('click', () => {
   $$('.main-nav a, .drawer-nav a').forEach(x => x.classList.remove('is-active'));
   a.classList.add('is-active');
@@ -1560,38 +1574,6 @@ renderStages(); renderCourses(); renderPkgMenu(); renderPackages(); renderReason
     renderStages(); renderCourses(); renderPkgMenu();
   }).catch(() => {});
 })();
-/* انتقال ناعم: الصفحة تتلاشى قبل ما تنتقل */
-document.addEventListener('click', function (e) {
-  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  var a = e.target.closest ? e.target.closest('a[href]') : null;
-  if (!a) return;
-  var href = a.getAttribute('href') || '';
-  if (!href || href.charAt(0) === '#' || a.target === '_blank' || a.hasAttribute('download')) return;
-  if (a.origin && a.origin !== location.origin) return;
-  e.preventDefault();
-  document.documentElement.classList.add('soLeaving');
-  var go = function () { location.href = a.href; };
-  var work = null;
-  try {
-    var u = new URL(a.href);
-    if (u.pathname.indexOf('course.html') > -1) {
-      var cid = u.searchParams.get('id');
-      if (cid) {
-        work = fetch('/api/courses?id=' + encodeURIComponent(cid))
-          .then(function (r) { return r.json(); })
-          .then(function (d) {
-            if (d && d.ok && d.course) { try { sessionStorage.setItem('so-course-' + cid, JSON.stringify({ t: Date.now(), d: d })); } catch (e) {} }
-          })
-          .catch(function () {});
-      }
-    }
-  } catch (err) {}
-  if (work) {
-    Promise.race([work, new Promise(function (res) { setTimeout(res, 1200); })]).then(function () { setTimeout(go, 120); });
-  } else {
-    setTimeout(go, 170);
-  }
-});
 </script>
 </body>
 </html>

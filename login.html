@@ -779,11 +779,6 @@ html[data-theme="dark"] .done-ico{color:var(--gold-soft)}
   button,.btn,[role="button"]{transition:transform .1s ease}
   button:not(:disabled):active,.btn:active,[role="button"]:active{transform:scale(.96)}
   .card:active,[class*="-card"]:active,[class*="card "]:active,.acc-row:active,.lv-course:active,.search-item:active,.lv-vid:active{transform:scale(.985)}
-  /* ==== انتقال ناعم بين الصفحات ==== */
-  body{opacity:0;animation:soPageIn .26s ease-out forwards}
-  @keyframes soPageIn{to{opacity:1}}
-  html.soLeaving body{opacity:0;animation:none;transition:opacity .18s ease}
-  @media (prefers-reduced-motion: reduce){body{animation:none;opacity:1}html.soLeaving body{transition:none}}
 </style>
 </head>
 <body class="auth-page">
@@ -981,18 +976,6 @@ $('#regForm').addEventListener('submit', async e => {
   } finally {
     setBusy(false);
   }
-});
-/* انتقال ناعم: الصفحة تتلاشى قبل ما تنتقل */
-document.addEventListener('click', function (e) {
-  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  var a = e.target.closest ? e.target.closest('a[href]') : null;
-  if (!a) return;
-  var href = a.getAttribute('href') || '';
-  if (!href || href.charAt(0) === '#' || a.target === '_blank' || a.hasAttribute('download')) return;
-  if (a.origin && a.origin !== location.origin) return;
-  e.preventDefault();
-  document.documentElement.classList.add('soLeaving');
-  setTimeout(function () { location.href = a.href; }, 170);
 });
 </script>
 </body>
