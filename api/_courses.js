@@ -147,7 +147,8 @@ async function setVideoEncode(id, state, extra) {
   if (!rows.length) return null;
   const files = parseFiles(rows[0].files);
   if (state) {
-    const info = Object.assign({ state: state, at: Date.now() }, extra || {});
+    const prev = (files.encode && typeof files.encode === 'object') ? files.encode : {};
+    const info = Object.assign({}, prev, { state: state, at: Date.now() }, extra || {});
     files.encode = info;
   } else {
     delete files.encode;

@@ -99,7 +99,7 @@ module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   const q0 = req.query || {};
   const action0 = String(q0.action || '').trim();
-  const encEndpoint = (action0 === 'sign-batch' || action0 === 'encode-done' || String(q0.encode || '').trim() === 'queue');
+  const encEndpoint = (action0 === 'sign-batch' || action0 === 'encode-done' || action0 === 'encode-progress' || action0 === 'encode-failed' || String(q0.encode || '').trim() === 'queue');
   let ok = !!admin(req);
   if (!ok && encEndpoint) ok = await encodeKeyOk(req);
   if (!ok) return res.status(401).json({ error: 'unauthorized' });
@@ -167,6 +167,23 @@ module.exports = async function handler(req, res) {
         const key = String(b.key || '').trim();
         if (key.length < 20) return res.status(400).json({ error: 'weak_key' });
         await courses.setSetting('encode_key', key);
+        return res.status(200).json({ ok: true });
+      }
+
+      /* --- نسبة الترميز --- */
+      if (action === 'encode-progress') {
+        const pid = String(b.id || '').trim();
+        const pct = Math.max(0, Math.min(99, Math.round(Number(b.pct) || 0)));
+        if (!pid) return res.status(400).json({ error: 'bad_id' });
+        await courses.setVideoEncode(pid, 'pending', { pct: pct });
+        return res.status(200).json({ ok: true, pct: pct });
+      }
+
+      /* --- الترميز وقع --- */
+      if (action === 'encode-failed') {
+        const fid = String(b.id || '').trim();
+        if (!fid) return res.status(400).json({ error: 'bad_id' });
+        await courses.setVideoEncode(fid, 'failed', { pct: null, reason: String(b.reason || '').slice(0, 120) });
         return res.status(200).json({ ok: true });
       }
 
