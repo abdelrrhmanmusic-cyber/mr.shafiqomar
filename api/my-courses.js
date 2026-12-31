@@ -41,6 +41,24 @@ module.exports = async function handler(req, res) {
   cors(res);
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });
+
+  /* تنزيل ملف الحصة (ملخص/واجب/امتحان) من خلال الدومين بتاعنا عشان ينزل على الموبايل */
+  if (req.method === 'GET') {
+    const fileUrl = String((req.query && req.query.file) || '').trim();
+    if (fileUrl) {
+      const R2BASE = 'https://pub-633168a45178473aaa343f3bc9d87ceb.r2.dev/';
+      if (fileUrl.indexOf(R2BASE) !== 0) return res.status(400).json({ error: 'bad_file' });
+      const up = await fetch(fileUrl);
+      if (!up || !up.ok) return res.status(404).json({ error: 'not_found' });
+      const buf = Buffer.from(await up.arrayBuffer());
+      let name = String((req.query && req.query.name) || 'file.pdf').replace(/[\r\n"\\/]/g, '').slice(0, 120).trim() || 'file.pdf';
+      res.setHeader('Content-Type', up.headers.get('content-type') || 'application/octet-stream');
+      res.setHeader('Content-Disposition', 'attachment; filename="' + name.replace(/[^\x20-\x7e]/g, '_') + '"; filename*=UTF-8\'\'' + encodeURIComponent(name));
+      res.setHeader('Content-Length', String(buf.length));
+      res.setHeader('Cache-Control', 'private, max-age=60');
+      return res.status(200).send(buf);
+    }
+  }
   if (!store.isConfigured()) return res.status(503).json({ error: 'not_configured' });
 
   const session = auth.readToken(bearer(req));

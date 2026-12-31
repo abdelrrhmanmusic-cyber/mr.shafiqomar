@@ -1051,7 +1051,7 @@ function statePanel(html){ SOVideo.destroy(); playerEl.innerHTML = '<div class="
 const FILE_TILES = [
   { k: 'homework', t: 'واجب', solve: 'homework', ico: '<svg viewBox="0 0 24 24"><path d="M8 4h8l4 4v12H4V4z"/><path d="M8 12h8M8 16h5"/></svg>' },
   { k: 'exam', t: 'الامتحان', solve: 'exam', ico: '<svg viewBox="0 0 24 24"><path d="M6 4h9l3 3v13H6z"/><path d="M9 12l2 2 4-4"/></svg>' },
-  { k: 'summary', t: 'ملف الملخص', ico: '<svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>' }
+  { k: 'summary', t: 'ملف الملخص', ico: '<svg viewBox="0 0 24 24"><path d="M12 4v10"/><path d="M7.6 10.4 12 14.8l4.4-4.4"/><path d="M5 19.5h14"/></svg>' }
 ];
 let FILE_COUNTS = null;
 function renderFiles(v){
@@ -1077,7 +1077,12 @@ function renderFiles(v){
     const f = files[t.k];
     const on = !!(f && f.url);
     if (on){
-      return '<a class="lf-tile is-on" href="' + esc(f.url) + '" target="_blank" rel="noopener">' +
+      const isDl = t.k === 'summary';
+      const href = isDl
+        ? ('/api/my-courses?file=' + encodeURIComponent(f.url) + '&name=' + encodeURIComponent(f.name || 'ملف الملخص.pdf'))
+        : f.url;
+      const attrs = isDl ? ' download' : ' target="_blank" rel="noopener"';
+      return '<a class="lf-tile is-on" href="' + esc(href) + '"' + attrs + '>' +
         '<span class="lf-ico">' + t.ico + '</span><span>' + t.t + '</span></a>';
     }
     return '<span class="lf-tile is-off"><span class="lf-ico">' + t.ico + '</span><span>' + t.t + '</span></span>';
