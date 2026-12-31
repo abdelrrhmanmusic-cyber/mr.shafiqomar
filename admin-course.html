@@ -9,6 +9,10 @@
 <title>صفحة الكورس | مستر شفيق عمر</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="stylesheet" href="admin.css">
+<style>
+.lv-vacts{display:flex;gap:6px;flex-shrink:0}
+.lv-vacts .adm-btn{height:34px;padding:0 12px;font-size:12.5px}
+</style>
 </head>
 <body>
 
@@ -80,6 +84,18 @@
     </div>
     <div class="pw-actions">
       <button class="adm-btn" type="button" id="vidClose">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div class="pw-modal" id="vidEditModal" hidden>
+  <div class="pw-card" role="dialog" aria-modal="true" aria-labelledby="vedTitle">
+    <h3 id="vedTitle">تعديل الحصة</h3>
+    <label class="adm-field">اسم الحصة<input class="inp" id="vedName" type="text"></label>
+    <label class="adm-field">لينك الفيديو<input class="inp" id="vedUrl" type="text" dir="ltr" placeholder="https://…"></label>
+    <div class="pw-actions">
+      <button class="btn btn-primary" type="button" id="vedSave">حفظ</button>
+      <button class="adm-btn" type="button" id="vedClose">إلغاء</button>
     </div>
   </div>
 </div>
@@ -217,7 +233,9 @@ async function loadVideos(){
     if (e.message !== 'unauthorized') $('#cVidList').innerHTML = '<div class="lv-empty">مش قادر أجيب الفيديوهات</div>';
   }
 }
+let VIDS = [];
 function renderVideos(list){
+  VIDS = list || [];
   if (!list.length){
     $('#cVidList').innerHTML = '<div class="lv-empty">مفيش فيديوهات في الكورس ده لسه.</div>';
     return;
@@ -227,8 +245,11 @@ function renderVideos(list){
     return `
     <div class="lv-vid">
       <div class="lv-vtop">
-        <div class="lv-vmain"><b>${esc(v.title || 'فيديو')}</b><small>${esc(v.url)}</small></div>
-        <button class="adm-btn lv-vid-del" type="button" data-del="${v.id}">حذف</button>
+        <div class="lv-vmain"><b>${esc(v.title || 'فيديو')}</b></div>
+        <div class="lv-vacts">
+          <button class="adm-btn lv-v-edit" type="button" data-edit="${v.id}">تعديل</button>
+          <button class="adm-btn lv-vid-del" type="button" data-del="${v.id}">حذف</button>
+        </div>
       </div>
       <div class="lv-tiles">
         <a class="lv-tile" href="admin-homework.html?vid=${encodeURIComponent(v.id)}&amp;course=${encodeURIComponent(CID)}&amp;name=${encodeURIComponent(v.title || '')}">
@@ -239,17 +260,50 @@ function renderVideos(list){
           <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z"/><path d="M9.6 9h4.8M9.6 13h4.8M9.6 17h3"/></svg>
           <b>أضف امتحان</b>
         </a>
-        <button class="lv-tile ${sumGot ? 'is-on' : 'is-off'}" type="button" data-att="summary" data-vid="${v.id}">
+        <button class="lv-tile" type="button" data-att="summary" data-vid="${v.id}">
           <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v10"/><path d="m8 10 4 4 4-4"/><path d="M5 20.5h14"/></svg>
           <b>رفع ملف الملخص</b>
-          <small>${esc(sumGot && sumGot.name ? sumGot.name : 'PDF')}</small>
+          ${sumGot ? '<small>' + esc(sumGot.name || 'تم الرفع') + '</small>' : ''}
         </button>
       </div>
     </div>`;
   }).join('');
+  $$('#cVidList [data-edit]').forEach(b => b.addEventListener('click', () => editVideo(b.dataset.edit)));
   $$('#cVidList [data-del]').forEach(b => b.addEventListener('click', () => askDeleteVideo(b)));
   $$('#cVidList [data-att]').forEach(b => b.addEventListener('click', () => pickLessonFile(b.dataset.vid, b.dataset.att)));
 }
+
+/* ===== تعديل حصة ===== */
+let EDIT_VID = null;
+function editVideo(id){
+  const v = (VIDS || []).find(x => x.id === id);
+  if (!v) return;
+  EDIT_VID = id;
+  $('#vedName').value = v.title || '';
+  $('#vedUrl').value = v.url || '';
+  $('#vidEditModal').hidden = false;
+  $('#vedName').focus();
+}
+function closeEditVideo(){ $('#vidEditModal').hidden = true; EDIT_VID = null; }
+$('#vedClose').addEventListener('click', closeEditVideo);
+$('#vidEditModal').addEventListener('click', e => { if (e.target === $('#vidEditModal')) closeEditVideo(); });
+$('#vedSave').addEventListener('click', async () => {
+  if (!EDIT_VID) return;
+  const title = $('#vedName').value.trim();
+  const url = $('#vedUrl').value.trim();
+  if (!title){ toast('اكتب اسم الحصة'); return; }
+  if (!/^https?:\/\//i.test(url)){ toast('لينك الفيديو مش صح'); return; }
+  const btn = $('#vedSave'); btn.disabled = true;
+  try {
+    await apiJson('/api/admin-videos?action=update-video', { method:'POST', body:{ id: EDIT_VID, title: title, url: url } });
+    toast('تم حفظ التعديلات');
+    closeEditVideo();
+    await loadVideos();
+  } catch (e) {
+    if (e.message !== 'unauthorized') toast('مش قادر أحفظ التعديلات');
+  }
+  btn.disabled = false;
+});
 
 /* ===== إضافة فيديو ===== */
 function vidOpen(){
