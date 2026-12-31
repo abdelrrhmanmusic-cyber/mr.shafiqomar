@@ -85,7 +85,9 @@
     '.sov-mi.is-on{background:rgba(243,236,220,.16)}',
     '.sov-tick{width:15px;height:15px;fill:#9FD3B8;opacity:0;flex:0 0 auto}',
     '.sov-mi.is-on .sov-tick{opacity:1}',
-    '.sov-head{padding:6px 10px 4px;font-size:12px;opacity:.6}'
+    '.sov-head{padding:6px 10px 4px;font-size:12px;opacity:.6}',
+    '.sov-btn,.sov-mi{-webkit-tap-highlight-color:transparent;transition:transform .1s ease}',
+    '.sov-btn:active,.sov-mi:active,.sov-big:active{transform:scale(.93)}'
   ].join('\n');
 
   function ensureStyle() {
