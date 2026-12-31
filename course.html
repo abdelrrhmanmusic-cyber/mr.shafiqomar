@@ -1590,7 +1590,7 @@ function cacheSet(key, d){
     var grade = (typeof gradeLabel === 'function' && c.grade) ? gradeLabel(c.grade) : '';
     window.soBuyOpen({
       title: c.title || (el('courseTitle') ? el('courseTitle').textContent : '') || 'كورس',
-      meta: [grade, c.term].filter(Boolean).join(' · '),
+      meta: [grade, c.subject, c.term].filter(Boolean).join(' · '),
       price: (c.price != null ? (typeof fmt === 'function' ? fmt(c.price) : c.price) : (el('coursePrice') ? el('coursePrice').textContent : '')) + ' ج.م'
     });
   };
@@ -1625,3 +1625,5 @@ function cacheSet(key, d){
 
 </body>
 </html>
+
+<!-- rev 2026-12-31T1444 -->
