@@ -449,11 +449,13 @@ function lvRenderCourses(){
         <small>${esc(c.term || '')} · ${fmtPrice(c.price)} ج.م · ${(c.videos || []).length} فيديو</small>
       </div>
       <div class="lv-cbtn">
+        <a class="adm-btn lv-c-edit" href="admin-course.html?course=${encodeURIComponent(c.id)}&grade=${encodeURIComponent(LV.grade)}">تعديل</a>
         <button class="adm-btn lv-vid-del" type="button" data-delc="${c.id}">حذف</button>
         <svg class="lv-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>
       </div>
     </div>`).join('');
   $$('#lvCourses .lv-course').forEach(row => row.addEventListener('click', ev => {
+    if (ev.target.closest('a')) return;
     if (ev.target.closest('[data-delc]')) return askDeleteCourse(ev.target.closest('[data-delc]'));
     location.href = 'admin-course.html?course=' + encodeURIComponent(row.dataset.id) + '&grade=' + encodeURIComponent(LV.grade);
   }));
