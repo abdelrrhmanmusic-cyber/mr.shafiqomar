@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS videos (
   url        TEXT NOT NULL,
   provider   TEXT,
   sort       INTEGER,
-  created_at INTEGER
+  created_at INTEGER,
+  files      TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_videos_course ON videos(course_id);
