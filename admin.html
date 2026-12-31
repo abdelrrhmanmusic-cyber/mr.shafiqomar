@@ -814,6 +814,12 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
 .lv-vid b{display:block;font-size:13.5px}
 .lv-vid small{color:var(--muted);font-size:12px;display:block;word-break:break-all}
 .lv-empty{color:var(--muted);font-size:13.5px;padding:16px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+  .lv-upload{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+  .lv-filelabel{display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;background:var(--accent);color:var(--accent-contrast);border:1px solid var(--accent);border-radius:12px;padding:10px 16px;font-weight:700;width:fit-content}
+  .lv-filelabel:hover{opacity:.92}
+  .lv-upstatus{font-size:13px;color:var(--muted)}
+  .lv-progress{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+  .lv-progress-fill{height:100%;width:0;background:var(--accent);transition:width .2s ease}
 </style>
 </head>
 <body>
@@ -930,10 +936,18 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
             <div id="lvVidList"></div>
             <form id="lvVidForm" class="lv-vidform" novalidate>
               <input class="inp" id="lvVidTitle" placeholder="اسم الفيديو (اختياري)">
-              <input class="inp" id="lvVidUrl" type="url" placeholder="لينك الفيديو — YouTube أو Drive أو ملف mp4" required>
+              <input class="inp" id="lvVidUrl" type="url" placeholder="أو لينك فيديو جاهز (YouTube أو Drive)">
               <button class="btn btn-primary" type="submit">إضافة الفيديو</button>
             </form>
-            <p class="adm-note">رفع ملف من الجهاز محتاج مساحة تخزين (R2 أو Cloudinary) — دلوقتي بيتحط لينك.</p>
+            <div class="lv-upload">
+              <label class="btn lv-filelabel" for="lvVidFile">ارفع فيديو من الجهاز</label>
+              <input id="lvVidFile" type="file" accept="video/*,.m3u8,.mpd" multiple hidden>
+              <label class="btn lv-filelabel" for="lvVidFolder">ارفع فولدر الفيديو كامل (بالجودات)</label>
+              <input id="lvVidFolder" type="file" webkitdirectory directory multiple hidden>
+              <div class="lv-upstatus" id="lvUpStatus" hidden></div>
+              <div class="lv-progress" id="lvUpBarWrap" hidden><div class="lv-progress-fill" id="lvUpBar"></div></div>
+            </div>
+            <p class="adm-note">الملف اللي ترفعه من الجهاز بيترفع على طول وتقدر تشغّله فورًا. ولو الفيديو عندك على لينك جاهز، حطه فوق.</p>
           </div>
         </div>
       </div>
@@ -1378,6 +1392,71 @@ $('#lvVidForm').addEventListener('submit', async ev => {
     lvLoadCourses();
   } catch (e) { if (e.message !== 'unauthorized') toast('مش قادر أضيف الفيديو'); }
 });
+
+/* ===== رفع فيديو أو فولدر من الجهاز ===== */
+async function lvUploadFiles(list){
+  const files = Array.from(list || []);
+  if (!files.length) return;
+  if (!LV.open){ toast('اختار كورس الأول'); return; }
+  const status = $('#lvUpStatus'), bar = $('#lvUpBar'), wrap = $('#lvUpBarWrap');
+  status.hidden = false; wrap.hidden = false; bar.style.width = '0%';
+
+  const withDir = files.some(f => f.webkitRelativePath);
+  const rootName = withDir ? files[0].webkitRelativePath.split('/')[0] : '';
+  const rels = files.map(f => withDir ? f.webkitRelativePath.slice(rootName.length + 1) : f.name);
+  const batch = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const total = files.reduce((a, f) => a + f.size, 0) || 1;
+  const urls = {};
+  let done = 0;
+
+  try {
+    for (let i = 0; i < files.length; i++){
+      const f = files[i], rel = rels[i];
+      status.textContent = 'برفع ' + (i + 1) + '/' + files.length + ' — ' + rel;
+      const sig = await apiJson('/api/admin-videos?action=sign', { method:'POST', body:{
+        courseId: LV.open, batch, relPath: rel, contentType: f.type || 'application/octet-stream'
+      }});
+      await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('PUT', sig.uploadUrl);
+        xhr.setRequestHeader('Content-Type', f.type || 'application/octet-stream');
+        xhr.upload.onprogress = e => {
+          if (e.lengthComputable) bar.style.width = Math.min(100, Math.round((done + e.loaded) / total * 100)) + '%';
+        };
+        xhr.onload = () => (xhr.status >= 200 && xhr.status < 300) ? resolve() : reject(new Error('upload_' + xhr.status));
+        xhr.onerror = () => reject(new Error('upload_network'));
+        xhr.send(f);
+      });
+      done += f.size;
+      urls[rel] = sig.publicUrl;
+    }
+
+    const playRel = rels.find(r => /(^|\/)master\.m3u8$/i.test(r))
+      || rels.find(r => /\.m3u8$/i.test(r) && r.indexOf('/') === -1)
+      || rels.find(r => /\.m3u8$/i.test(r))
+      || rels.find(r => /\.mpd$/i.test(r))
+      || rels[0];
+
+    status.textContent = 'خلص الرفع، بسجّل الفيديو…';
+    const defTitle = withDir ? rootName : files[0].name;
+    await apiJson('/api/admin-videos', { method:'POST', body:{
+      courseId: LV.open, title: $('#lvVidTitle').value.trim() || defTitle, url: urls[playRel]
+    }});
+    toast(files.length > 1 ? 'تم رفع ' + files.length + ' ملف وإضافة الفيديو' : 'تم رفع الفيديو وإضافته');
+    $('#lvVidTitle').value = '';
+    bar.style.width = '100%';
+    status.textContent = 'تم ✓';
+    setTimeout(() => { status.hidden = true; wrap.hidden = true; }, 2500);
+    lvOpenVideos(LV.open);
+    lvLoadCourses();
+  } catch (e) {
+    status.textContent = (e.message === 'storage_not_configured')
+      ? 'الرفع مش متاح دلوقتي — استخدم لينك'
+      : 'مش قادر أرفع (' + e.message + ')';
+  }
+}
+$('#lvVidFile').addEventListener('change', ev => { lvUploadFiles(ev.target.files); ev.target.value = ''; });
+$('#lvVidFolder').addEventListener('change', ev => { lvUploadFiles(ev.target.files); ev.target.value = ''; });
 
 function loadLevels(){
   lvRenderStages();
