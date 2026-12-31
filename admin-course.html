@@ -12,7 +12,9 @@
 <style>
 .lv-vacts{display:flex;gap:6px;flex-shrink:0}
 .lv-vacts .adm-btn{height:34px;padding:0 12px;font-size:12.5px}
-.lv-enc{display:inline-block;margin-inline-start:8px;font-size:11px;font-weight:700;color:var(--accent);background:rgba(14,124,90,.10);border-radius:99px;padding:3px 9px;vertical-align:middle}
+.lv-enc{display:inline-block;margin-top:5px;font-size:11px;font-weight:700;line-height:1.6;color:var(--accent);background:rgba(14,124,90,.10);border-radius:12px;padding:3px 10px;vertical-align:middle;white-space:normal;max-width:100%}
+.lv-enc.is-err{color:#B3352B;background:rgba(179,53,43,.10)}
+.lv-enc.is-err::after{display:none}
 .lv-enc::after{content:"";display:inline-block;width:6px;height:6px;margin-inline-start:5px;border-radius:99px;background:currentColor;opacity:.55;animation:lvPulse 1.2s ease-in-out infinite}
 @keyframes lvPulse{0%,100%{opacity:.25}50%{opacity:.9}}
 </style>
@@ -247,10 +249,16 @@ function renderVideos(list){
     const sumGot = v.files && v.files.summary;
     const enc = v.files && v.files.encode;
     const encPending = !!(enc && enc.state === 'pending');
+    const encFailed = !!(enc && enc.state === 'failed');
+    const encPct = (enc && typeof enc.pct === 'number') ? Math.round(enc.pct) : null;
+    const encLabel = 'جاري ترميز الفيديو (لا يحتاج إنترنت)';
+    const encBadge = encPending
+      ? '<span class="lv-enc" data-enc="' + esc(v.id) + '">' + encLabel + (encPct === null ? '' : ' — ' + encPct + '٪') + '</span>'
+      : (encFailed ? '<span class="lv-enc is-err">الترميز واقف — جرّب ترفع الفيديو تاني</span>' : '');
     return `
     <div class="lv-vid">
       <div class="lv-vtop">
-        <div class="lv-vmain"><b>${esc(v.title || 'فيديو')}</b>${encPending ? '<span class="lv-enc">بيتجهّز…</span>' : ''}</div>
+        <div class="lv-vmain"><b>${esc(v.title || 'فيديو')}</b>${encBadge}</div>
         <div class="lv-vacts">
           <button class="adm-btn lv-v-edit" type="button" data-edit="${v.id}">تعديل</button>
           <button class="adm-btn lv-vid-del" type="button" data-del="${v.id}">حذف</button>
@@ -273,9 +281,43 @@ function renderVideos(list){
       </div>
     </div>`;
   }).join('');
+  startEncPoll();
   $$('#cVidList [data-edit]').forEach(b => b.addEventListener('click', () => editVideo(b.dataset.edit)));
   $$('#cVidList [data-del]').forEach(b => b.addEventListener('click', () => askDeleteVideo(b)));
   $$('#cVidList [data-att]').forEach(b => b.addEventListener('click', () => pickLessonFile(b.dataset.vid, b.dataset.att)));
+}
+
+/* ===== متابعة نسبة الترميز ===== */
+let ENC_TIMER = null;
+function startEncPoll(){
+  if (ENC_TIMER) { clearInterval(ENC_TIMER); ENC_TIMER = null; }
+  const pending = (VIDS || []).some(v => v.files && v.files.encode && v.files.encode.state === 'pending');
+  if (!pending) return;
+  ENC_TIMER = setInterval(async () => {
+    try {
+      const d = await apiJson('/api/admin-videos?course=' + encodeURIComponent(CID));
+      const list = d.videos || [];
+      let still = false;
+      list.forEach(v => {
+        const e = v.files && v.files.encode;
+        if (e && e.state === 'pending') still = true;
+      });
+      VIDS = list;
+      if (!still) {
+        if (ENC_TIMER) { clearInterval(ENC_TIMER); ENC_TIMER = null; }
+        renderVideos(list);
+        return;
+      }
+      list.forEach(v => {
+        const e = v.files && v.files.encode;
+        const el = document.querySelector('.lv-enc[data-enc="' + v.id + '"]');
+        if (el && e && e.state === 'pending') {
+          const p = (typeof e.pct === 'number') ? Math.round(e.pct) : null;
+          el.textContent = 'جاري ترميز الفيديو (لا يحتاج إنترنت)' + (p === null ? '' : ' — ' + p + '٪');
+        }
+      });
+    } catch (e) {}
+  }, 10000);
 }
 
 /* ===== تعديل حصة ===== */
