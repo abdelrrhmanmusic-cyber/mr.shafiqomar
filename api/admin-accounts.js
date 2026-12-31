@@ -8,7 +8,7 @@ const store = require('./_store');
 
 function cors(res) {
   res.setHeader('Access-Control-Allow-Origin', process.env.ALLOWED_ORIGIN || '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Cache-Control', 'no-store');
 }
@@ -21,7 +21,7 @@ function readBody(req) {
 module.exports = async function handler(req, res) {
   cors(res);
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });
+  if (req.method !== 'GET' && req.method !== 'POST' && req.method !== 'DELETE') return res.status(405).json({ error: 'method_not_allowed' });
 
   const header = String(req.headers.authorization || '');
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
@@ -34,6 +34,16 @@ module.exports = async function handler(req, res) {
       const rows = await store.listAccounts(500);
       const total = await store.countAccounts();
       return res.status(200).json({ ok: true, total, accounts: rows });
+    }
+
+    /* حذف حساب طالب */
+    if (req.method === 'DELETE') {
+      const id = String((req.query && req.query.id) || readBody(req).id || '').trim();
+      if (!id) return res.status(400).json({ error: 'bad_id' });
+      const acc = await store.findById(id);
+      if (!acc) return res.status(404).json({ error: 'not_found' });
+      await store.deleteAccount(id);
+      return res.status(200).json({ ok: true, id: id, phone: acc.phone, name: acc.name });
     }
 
     /* تغيير باسورد طالب: بنكتب هاش جديد، والباسورد القديم مش بيتقرأ ولا بيترجع في أي رد */

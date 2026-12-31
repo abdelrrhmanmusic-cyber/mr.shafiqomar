@@ -122,4 +122,8 @@ async function updatePhone(id, phone) {
   await d1('UPDATE accounts SET phone = ? WHERE id = ?', [phone, id]);
 }
 
-module.exports = { isConfigured, findByPhone, findById, updateName, updatePhone, updatePasswordHash, insertAccount, markLogin, listAccounts, countAccounts, d1 };
+async function deleteAccount(id) {
+  return d1('DELETE FROM accounts WHERE id = ?', [id]);
+}
+
+module.exports = { isConfigured, findByPhone, findById, updateName, updatePhone, updatePasswordHash, insertAccount, markLogin, listAccounts, countAccounts, deleteAccount, d1 };
