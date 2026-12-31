@@ -128,6 +128,21 @@ async function addVideoFile(id, kind, url, name) {
   return files;
 }
 
+async function setVideoEncode(id, state, extra) {
+  await ensure();
+  const rows = await store.d1('SELECT files FROM videos WHERE id = ?', [id]);
+  if (!rows.length) return null;
+  const files = parseFiles(rows[0].files);
+  if (state) {
+    const info = Object.assign({ state: state, at: Date.now() }, extra || {});
+    files.encode = info;
+  } else {
+    delete files.encode;
+  }
+  await store.d1('UPDATE videos SET files = ? WHERE id = ?', [JSON.stringify(files), id]);
+  return files;
+}
+
 async function addVideo(v) {
   await ensure();
   await store.d1(
@@ -247,5 +262,5 @@ async function latestAttempt(videoId, accountId, kind) {
   return { id: r.id, kind: r.kind, answers: parseJson(r.answers, {}), score: Number(r.score) || 0, total: Number(r.total) || 0, pending: Number(r.pending) || 0, createdAt: r.created_at };
 }
 
-module.exports = { ensure, listCourses, getCourse, saveCourse, deleteCourse, listVideos, addVideo, updateVideo, deleteVideo, addVideoFile,
+module.exports = { ensure, listCourses, getCourse, saveCourse, deleteCourse, listVideos, addVideo, updateVideo, setVideoEncode, deleteVideo, addVideoFile,
   listQuestions, saveQuestion, deleteQuestion, reorderQuestions, saveAttempt, listAttempts, latestAttempt };

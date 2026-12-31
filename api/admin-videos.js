@@ -131,6 +131,30 @@ module.exports = async function handler(req, res) {
         });
       }
 
+      /* --- روابط رفع لدفعة ملفات (للترميز التلقائي) --- */
+      if (action === 'sign-batch') {
+        if (!r2ready()) return res.status(503).json({ error: 'storage_not_configured' });
+        const courseId = String(b.courseId || '').trim();
+        if (!courseId) return res.status(400).json({ error: 'bad_course' });
+        const batch = safeName(b.batch || '');
+        if (!batch) return res.status(400).json({ error: 'bad_batch' });
+        const list = Array.isArray(b.paths) ? b.paths.slice(0, 250) : [];
+        if (!list.length) return res.status(400).json({ error: 'bad_paths' });
+        const items = [];
+        for (const raw of list) {
+          const rel = String(raw || '').replace(/\\/g, '/');
+          const parts = rel.split('/').filter(Boolean);
+          if (!parts.length || parts.some(function (x) { return x === '.' || x === '..'; })) continue;
+          const cleanRel = parts.map(function (x) { return x.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 120); }).join('/');
+          const key = 'videos/' + safeName(courseId) + '/' + batch + '/' + cleanRel;
+          const ct = /\.m3u8$/i.test(cleanRel) ? 'application/vnd.apple.mpegurl'
+            : (/\.ts$/i.test(cleanRel) ? 'video/mp2t'
+            : (/\.mp4$/i.test(cleanRel) ? 'video/mp4' : 'application/octet-stream'));
+          items.push({ rel: cleanRel, key: key, uploadUrl: presignPut(key, 3600, ct), publicUrl: R2.publicBase + '/' + key, contentType: ct });
+        }
+        return res.status(200).json({ ok: true, items: items });
+      }
+
       /* --- أسئلة الواجب والامتحان --- */
       if (action === 'save-question') {
         const videoId = String(b.videoId || '').trim();
@@ -180,6 +204,7 @@ module.exports = async function handler(req, res) {
         if (!/^https?:\/\//i.test(nurl)) return res.status(400).json({ error: 'bad_url' });
         const nv = await courses.updateVideo(vid, { title: ntitle, url: nurl, provider: provider(nurl) });
         if (!nv) return res.status(404).json({ error: 'not_found' });
+        if (/\.m3u8(\?|#|$)/i.test(nurl)) await courses.setVideoEncode(vid, 'done', { url: nurl });
         return res.status(200).json({ ok: true, video: nv });
       }
 
@@ -193,7 +218,9 @@ module.exports = async function handler(req, res) {
         id: 'vid' + crypto.randomBytes(6).toString('hex'),
         courseId, title, url, provider: provider(url)
       };
-      return res.status(200).json({ ok: true, video: await courses.addVideo(v) });
+      const saved = await courses.addVideo(v);
+      if (b.encode) await courses.setVideoEncode(saved.id, 'pending', { source: url });
+      return res.status(200).json({ ok: true, video: saved });
     }
     if (req.method === 'DELETE') {
       const q = req.query || {};
