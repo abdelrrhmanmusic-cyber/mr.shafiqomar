@@ -832,6 +832,21 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
   button,.btn,[role="button"]{transition:transform .1s ease}
   button:not(:disabled):active,.btn:active,[role="button"]:active{transform:scale(.96)}
   .card:active,[class*="-card"]:active,[class*="card "]:active,.acc-row:active,.lv-course:active,.search-item:active,.lv-vid:active{transform:scale(.985)}
+
+  /* ==== قوائم منسّقة بدل قوائم المتصفح ==== */
+  .so-sel{position:relative;width:100%}
+  .so-sel select{position:absolute!important;width:1px;height:1px;opacity:0;pointer-events:none;inset-inline-start:0;bottom:0;border:0;padding:0;margin:0}
+  .so-sel-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;text-align:start;cursor:pointer;transition:border-color .15s ease,transform .1s ease}
+  .so-sel-btn:active{transform:scale(.99)}
+  .so-sel-btn .so-chev{flex:0 0 auto;color:var(--muted);transition:transform .18s ease}
+  .so-sel.is-open .so-sel-btn{border-color:var(--accent)}
+  .so-sel.is-open .so-chev{transform:rotate(180deg)}
+  .so-sel-btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+  .so-sel-panel{position:absolute;inset-inline:0;top:calc(100% + 6px);z-index:80;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.18);padding:6px;max-height:260px;overflow:auto}
+  .so-sel-panel[hidden]{display:none}
+  .so-sel-opt{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:11px 12px;border:0;border-radius:10px;background:transparent;color:var(--text);font:inherit;text-align:start;cursor:pointer}
+  .so-sel-opt:hover{background:var(--surface-2)}
+  .so-sel-opt.is-on{background:var(--surface-2);font-weight:700}
 </style>
 </head>
 <body>
@@ -982,7 +997,7 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
     <h3 id="vidTitle">إضافة فيديو</h3>
     <label class="adm-field">اسم الفيديو<input class="inp" id="vidName" placeholder="مثال: الحصة الأولى — المبتدأ والخبر"></label>
     <div class="vid-upload">
-      <button class="btn btn-primary" type="button" id="vidPick">رفع فولدر الفيديوهات</button>
+      <button class="btn btn-primary" type="button" id="vidPick">رفع فولدر الفيديو</button>
       <input id="vidFolder" type="file" webkitdirectory directory multiple hidden>
       <div class="lv-upstatus" id="vidStatus" hidden></div>
       <div class="lv-progress" id="vidBarWrap" hidden><div class="lv-progress-fill" id="vidBar"></div></div>
@@ -1533,6 +1548,74 @@ function loadLevels(){
 
 /* ===== البداية ===== */
 loadAccounts();
+</script>
+
+<script>
+/* ==== قوائم منسّقة بدل قوائم المتصفح ==== */
+(function(){
+  var CHEV = '<svg class="so-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+  function build(sel){
+    if (sel.dataset.soSel) return;
+    sel.dataset.soSel = '1';
+    var wrap = document.createElement('div');
+    wrap.className = 'so-sel';
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.appendChild(sel);
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'so-sel-btn';
+    btn.innerHTML = '<span class="so-sel-label"></span>' + CHEV;
+    var panel = document.createElement('div');
+    panel.className = 'so-sel-panel'; panel.hidden = true;
+    wrap.appendChild(btn); wrap.appendChild(panel);
+    var label = btn.querySelector('.so-sel-label');
+    function syncLabel(){
+      var o = sel.options[sel.selectedIndex];
+      label.textContent = o ? o.textContent : '';
+      btn.setAttribute('aria-disabled', sel.disabled ? 'true' : 'false');
+    }
+    function renderPanel(){
+      panel.innerHTML = '';
+      Array.prototype.forEach.call(sel.options, function(o, i){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'so-sel-opt' + (i === sel.selectedIndex ? ' is-on' : '');
+        b.textContent = o.textContent;
+        b.addEventListener('click', function(){
+          sel.selectedIndex = i;
+          syncLabel();
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          close();
+        });
+        panel.appendChild(b);
+      });
+    }
+    function open(){
+      if (sel.disabled) return;
+      renderPanel(); panel.hidden = false; wrap.classList.add('is-open');
+      var on = panel.querySelector('.is-on');
+      if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
+    }
+    function close(){ panel.hidden = true; wrap.classList.remove('is-open'); }
+    btn.addEventListener('click', function(){ panel.hidden ? open() : close(); });
+    document.addEventListener('click', function(e){ if (!wrap.contains(e.target)) close(); });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape') close(); });
+    var d = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    Object.defineProperty(sel, 'value', {
+      configurable: true,
+      get: function(){ return d.get.call(sel); },
+      set: function(v){ d.set.call(sel, v); syncLabel(); }
+    });
+    new MutationObserver(function(){
+      syncLabel();
+      if (!panel.hidden) renderPanel();
+    }).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+    sel.addEventListener('change', syncLabel);
+    syncLabel();
+  }
+  function init(){ Array.prototype.forEach.call(document.querySelectorAll('select'), build); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
 </script>
 </body>
 </html>
