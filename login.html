@@ -773,6 +773,12 @@ html[data-theme="dark"] .done-ico{color:var(--gold-soft)}
   box-shadow:var(--shadow-lg);opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .25s,transform .25s;z-index:60;
 }
 .toast.is-on{opacity:1;transform:none}
+
+  /* ==== إحساس الضغط + منع وميض اللمس ==== */
+  html,body,button,a,input,select,textarea,label,[role="button"]{-webkit-tap-highlight-color:transparent}
+  button,.btn,[role="button"]{transition:transform .1s ease}
+  button:not(:disabled):active,.btn:active,[role="button"]:active{transform:scale(.96)}
+  .card:active,[class*="-card"]:active,[class*="card "]:active,.acc-row:active,.lv-course:active,.search-item:active,.lv-vid:active{transform:scale(.985)}
 </style>
 </head>
 <body class="auth-page">
