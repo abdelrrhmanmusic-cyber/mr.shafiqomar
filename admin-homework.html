@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>بناء الواجب | مستر شفيق عمر</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<header class="adm-top">
+  <div class="adm-top-in">
+    <a class="adm-back" href="admin.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>
+      رجوع للحصص
+    </a>
+    <button class="theme-switch" id="themeToggle" type="button" aria-label="تبديل الوضع الليلي" role="switch" aria-checked="false">
+      <span class="ts-knob">
+        <svg class="ts-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="ts-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </span>
+    </button>
+  </div>
+</header>
+
+<main class="adm-main">
+  <section>
+    <div class="adm-head">
+      <div class="adm-title">
+        <h1>بناء الواجب</h1>
+        <span class="adm-count" id="bCount">—</span>
+      </div>
+    </div>
+    <p class="bq-sub" id="bSub"></p>
+    <div class="bq-list" id="bList"><div class="lv-empty">بجيب الأسئلة…</div></div>
+    <button class="btn btn-primary bq-add" id="bAdd" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      سؤال جديد
+    </button>
+  </section>
+</main>
+
+<div class="pw-modal" id="qModal" hidden>
+  <div class="pw-card" role="dialog" aria-modal="true" aria-labelledby="qTitle">
+    <h3 id="qTitle">سؤال جديد</h3>
+    <label class="adm-field">نوع السؤال
+      <select class="inp" id="qKind">
+        <option value="mcq">اختياري</option>
+        <option value="tf">صح وغلط</option>
+        <option value="fill">أكمل</option>
+        <option value="essay">مقالي</option>
+      </select>
+    </label>
+    <label class="adm-field">نص السؤال<textarea class="inp" id="qText" rows="3"></textarea></label>
+    <div id="qMcqBox">
+      <div class="q-opt"><button class="q-pick" type="button" data-i="0">✓</button><input class="inp" id="qOpt0" type="text" placeholder="الاختيار الأول"></div>
+      <div class="q-opt"><button class="q-pick" type="button" data-i="1">✓</button><input class="inp" id="qOpt1" type="text" placeholder="الاختيار الثاني"></div>
+      <div class="q-opt"><button class="q-pick" type="button" data-i="2">✓</button><input class="inp" id="qOpt2" type="text" placeholder="الاختيار الثالث (اختياري)"></div>
+      <div class="q-opt"><button class="q-pick" type="button" data-i="3">✓</button><input class="inp" id="qOpt3" type="text" placeholder="الاختيار الرابع (اختياري)"></div>
+      <p class="pw-hint">دوس على ✓ جنب الاختيار الصح.</p>
+    </div>
+    <div id="qTfBox" class="q-tf" hidden>
+      <button class="adm-btn" type="button" data-tf="true">صح</button>
+      <button class="adm-btn" type="button" data-tf="false">غلط</button>
+    </div>
+    <div id="qFillBox" hidden>
+      <label class="adm-field">الإجابة الصح<input class="inp" id="qAnsFill" type="text" placeholder="الكلمة أو العبارة الصح"></label>
+    </div>
+    <div id="qEssayBox" hidden><p class="pw-hint">السؤال المقالي بيتحفظ للتصحيح اليدوي.</p></div>
+    <label class="adm-field">الدرجة<input class="inp" id="qPoints" type="number" min="1" value="1" inputmode="numeric"></label>
+    <div class="pw-actions">
+      <button class="btn btn-primary" type="button" id="qSave">حفظ السؤال</button>
+      <button class="adm-btn" type="button" id="qCancel">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="pw-modal" id="delModal" hidden>
+  <div class="pw-card" role="dialog" aria-modal="true" aria-labelledby="delTitle">
+    <h3 id="delTitle">هل تريد حذف الفيديو؟</h3>
+    <p class="pw-hint" id="delName"></p>
+    <div class="pw-actions">
+      <button class="btn btn-danger" type="button" id="delYes">نعم</button>
+      <button class="adm-btn" type="button" id="delNo">لا</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script>
+const API_BASE = (window.SO_CONFIG && window.SO_CONFIG.apiBase) || '';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const KEY = 'so-admin-token';
+const KIND = 'homework';
+const QKIND = { mcq: 'اختياري', tf: 'صح وغلط', fill: 'أكمل', essay: 'مقالي' };
+const P = new URLSearchParams(location.search);
+const VID = P.get('vid') || '';
+const VNAME = P.get('name') || '';
+let QLIST = [], QID = null, QTF = 'true', QPICK = 0, toastT;
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('is-on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('is-on'), 3200); }
+
+async function apiJson(path, opts){
+  const o = opts || {};
+  const r = await fetch(API_BASE + path, {
+    method: o.method || 'GET',
+    headers: { 'Content-Type':'application/json', Authorization: 'Bearer ' + (sessionStorage.getItem(KEY) || '') },
+    body: o.body ? JSON.stringify(o.body) : undefined
+  });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401){ sessionStorage.removeItem(KEY); throw new Error('unauthorized'); }
+  if (!r.ok || (d && d.error)) throw new Error((d && d.error) || 'request_failed');
+  return d;
+}
+
+function countText(n){
+  if (!n) return 'مفيش أسئلة';
+  if (n === 1) return 'سؤال واحد';
+  if (n === 2) return 'سؤالين';
+  return n + ' أسئلة';
+}
+
+function qRow(q, i){
+  return '<div class="bq-q" data-qid="' + q.id + '">' +
+    '<div class="bq-qtop"><span class="bq-num">' + (i + 1) + '</span>' +
+      '<span class="bq-tag">' + (QKIND[q.kind] || q.kind) + '</span>' +
+      '<span class="bq-pts">' + q.points + ' درجة</span></div>' +
+    '<div class="bq-qtext">' + esc(q.text) + '</div>' +
+    '<div class="bq-qacts">' +
+      '<button type="button" data-move="up" data-qid="' + q.id + '">↑</button>' +
+      '<button type="button" data-move="down" data-qid="' + q.id + '">↓</button>' +
+      '<button type="button" data-editq="' + q.id + '">تعديل</button>' +
+      '<button type="button" class="bq-del" data-delq="' + q.id + '">حذف</button>' +
+    '</div></div>';
+}
+
+function render(){
+  $('#bCount').textContent = countText(QLIST.length);
+  if (!QLIST.length){
+    $('#bList').innerHTML = '<div class="lv-empty">مفيش أسئلة لسه — اضغط «سؤال جديد» وابدأ.</div>';
+    return;
+  }
+  $('#bList').innerHTML = QLIST.map((q, i) => qRow(q, i)).join('');
+  $$('#bList [data-editq]').forEach(b => b.addEventListener('click', () => {
+    const q = QLIST.find(x => x.id === b.dataset.editq);
+    if (q) openQ(q);
+  }));
+  $$('#bList [data-delq]').forEach(b => b.addEventListener('click', () => askDelete(b)));
+  $$('#bList [data-move]').forEach(b => b.addEventListener('click', () => move(b)));
+}
+
+async function load(){
+  $('#bList').innerHTML = '<div class="lv-empty">بجيب الأسئلة…</div>';
+  try {
+    const d = await apiJson('/api/admin-videos?questions=' + encodeURIComponent(VID));
+    const all = d.questions || [];
+    QLIST = all.filter(q => KIND === 'homework' ? q.section === 'homework' : q.section !== 'homework');
+    render();
+  } catch (e) {
+    if (e.message === 'unauthorized'){
+      $('#bList').innerHTML = '<div class="lv-empty">انتهت الجلسة — ادخل لوحة التحكم تاني.</div>';
+      return;
+    }
+    $('#bList').innerHTML = '<div class="lv-empty">مش قادر أجيب الأسئلة</div>';
+  }
+}
+
+/* ===== مودال السؤال ===== */
+function openQ(q){
+  QID = q ? q.id : null;
+  $('#qTitle').textContent = (q ? 'تعديل سؤال' : 'سؤال جديد');
+  $('#qKind').value = q ? q.kind : 'mcq';
+  $('#qText').value = q ? q.text : '';
+  $('#qPoints').value = q ? q.points : 1;
+  QTF = q && q.kind === 'tf' ? String(q.answer) : 'true';
+  QPICK = q && q.kind === 'mcq' ? Number(q.answer) || 0 : 0;
+  const ch = (q && q.choices && q.choices.length) ? q.choices : ['', '', '', ''];
+  for (let i = 0; i < 4; i++) $('#qOpt' + i).value = ch[i] || '';
+  $('#qAnsFill').value = q && q.kind === 'fill' ? q.answer : '';
+  paintQForm();
+  $('#qModal').hidden = false;
+  $('#qText').focus();
+}
+function paintQForm(){
+  const k = $('#qKind').value;
+  $('#qMcqBox').hidden = k !== 'mcq';
+  $('#qTfBox').hidden = k !== 'tf';
+  $('#qFillBox').hidden = k !== 'fill';
+  $('#qEssayBox').hidden = k !== 'essay';
+  $$('#qTfBox .adm-btn').forEach(b => b.classList.toggle('is-on', b.dataset.tf === QTF));
+  $$('#qMcqBox .q-pick').forEach((b, i) => b.classList.toggle('is-on', i === QPICK));
+}
+function closeQ(){ $('#qModal').hidden = true; QID = null; }
+
+$('#qKind').addEventListener('change', paintQForm);
+$$('#qTfBox .adm-btn').forEach(b => b.addEventListener('click', () => { QTF = b.dataset.tf; paintQForm(); }));
+$$('#qMcqBox .q-pick').forEach((b, i) => b.addEventListener('click', () => { QPICK = i; paintQForm(); }));
+$('#qCancel').addEventListener('click', closeQ);
+$('#qModal').addEventListener('click', e => { if (e.target === $('#qModal')) closeQ(); });
+$('#qSave').addEventListener('click', async () => {
+  const kind = $('#qKind').value;
+  const text = $('#qText').value.trim();
+  if (!text){ toast('اكتب السؤال الأول'); return; }
+  const body = { id: QID, videoId: VID, section: KIND, kind: kind, text: text, points: Number($('#qPoints').value) || 1 };
+  if (kind === 'mcq'){
+    const choices = [0,1,2,3].map(i => $('#qOpt' + i).value.trim()).filter(Boolean);
+    if (choices.length < 2){ toast('محتاج اختيارين على الأقل'); return; }
+    body.choices = choices; body.answer = String(QPICK);
+  } else if (kind === 'tf'){
+    body.answer = QTF;
+  } else if (kind === 'fill'){
+    const a = $('#qAnsFill').value.trim();
+    if (!a){ toast('اكتب الإجابة الصح'); return; }
+    body.answer = a;
+  } else {
+    body.answer = '';
+  }
+  const btn = $('#qSave'); btn.disabled = true;
+  try {
+    await apiJson('/api/admin-videos?action=save-question', { method:'POST', body: body });
+    toast('تم حفظ السؤال');
+    closeQ();
+    await load();
+  } catch (e) { if (e.message !== 'unauthorized') toast('مش قادر أحفظ السؤال'); }
+  btn.disabled = false;
+});
+
+/* ===== حذف سؤال ===== */
+let DELQ = null, DELROW = null;
+function askDelete(btn){
+  const q = QLIST.find(x => x.id === btn.dataset.delq);
+  DELQ = q ? q.id : null; DELROW = btn.closest('.bq-q');
+  $('#delName').textContent = q ? q.text.slice(0, 70) : '';
+  $('#delModal').hidden = false;
+  $('#delYes').focus();
+}
+function closeDel(){ $('#delModal').hidden = true; DELQ = null; DELROW = null; }
+$('#delNo').addEventListener('click', closeDel);
+$('#delModal').addEventListener('click', e => { if (e.target === $('#delModal')) closeDel(); });
+$('#delYes').addEventListener('click', async () => {
+  const id = DELQ, row = DELROW;
+  closeDel();
+  if (!id) return;
+  const idx = QLIST.findIndex(x => x.id === id);
+  if (row) row.remove();
+  QLIST = QLIST.filter(x => x.id !== id);
+  $('#bCount').textContent = countText(QLIST.length);
+  if (!QLIST.length) $('#bList').innerHTML = '<div class="lv-empty">مفيش أسئلة لسه — اضغط «سؤال جديد» وابدأ.</div>';
+  try {
+    await apiJson('/api/admin-videos?qid=' + encodeURIComponent(id), { method:'DELETE' });
+    toast('تم حذف السؤال');
+  } catch (e) {
+    if (e.message === 'unauthorized') return;
+    toast('مش قادر أحذف السؤال');
+    await load();
+  }
+});
+
+/* ===== ترتيب ===== */
+async function move(btn){
+  const id = btn.dataset.qid;
+  const i = QLIST.findIndex(x => x.id === id);
+  const j = btn.dataset.move === 'up' ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= QLIST.length) return;
+  const t = QLIST[i]; QLIST[i] = QLIST[j]; QLIST[j] = t;
+  render();
+  try { await apiJson('/api/admin-videos?action=reorder-questions', { method:'POST', body:{ videoId: VID, ids: QLIST.map(x => x.id) } }); }
+  catch (e) { if (e.message !== 'unauthorized') toast('مش قادر أرتّب'); }
+}
+
+/* ===== تشغيل ===== */
+(function init(){
+  $('#bSub').textContent = VNAME ? 'الحصة: ' + VNAME : '';
+  if (!VID){
+    $('#bList').innerHTML = '<div class="lv-empty">الحصة مش محددة — ارجع للوحة التحكم واختار حصة.</div>';
+    $('#bAdd').hidden = true;
+    return;
+  }
+  if (!sessionStorage.getItem(KEY)){
+    $('#bList').innerHTML = '<div class="lv-empty">لازم تدخل لوحة التحكم الأول.</div>';
+    $('#bAdd').hidden = true;
+    return;
+  }
+  $('#bAdd').addEventListener('click', () => openQ(null));
+  load();
+})();
+
+/* الثيم */
+const root = document.documentElement;
+function applyTheme(t){
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('so-theme', t); } catch (e) {}
+  const sw = $('#themeToggle'); if (sw) sw.setAttribute('aria-checked', t === 'dark' ? 'true' : 'false');
+}
+let savedTheme = 'light';
+try { savedTheme = localStorage.getItem('so-theme') || 'light'; } catch (e) {}
+applyTheme(savedTheme);
+$('#themeToggle').addEventListener('click', () => applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+</script>
+<script>
+/* ==== قوائم منسّقة بدل قوائم المتصفح ==== */
+(function(){
+  var CHEV = '<svg class="so-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+  function build(sel){
+    if (sel.dataset.soSel) return;
+    sel.dataset.soSel = '1';
+    var wrap = document.createElement('div');
+    wrap.className = 'so-sel';
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.appendChild(sel);
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'so-sel-btn';
+    btn.innerHTML = '<span class="so-sel-label"></span>' + CHEV;
+    var panel = document.createElement('div');
+    panel.className = 'so-sel-panel'; panel.hidden = true;
+    wrap.appendChild(btn); wrap.appendChild(panel);
+    var label = btn.querySelector('.so-sel-label');
+    function syncLabel(){
+      var o = sel.options[sel.selectedIndex];
+      label.textContent = o ? o.textContent : '';
+      btn.setAttribute('aria-disabled', sel.disabled ? 'true' : 'false');
+    }
+    function renderPanel(){
+      panel.innerHTML = '';
+      Array.prototype.forEach.call(sel.options, function(o, i){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'so-sel-opt' + (i === sel.selectedIndex ? ' is-on' : '');
+        b.textContent = o.textContent;
+        b.addEventListener('click', function(){
+          sel.selectedIndex = i;
+          syncLabel();
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          close();
+        });
+        panel.appendChild(b);
+      });
+    }
+    function open(){
+      if (sel.disabled) return;
+      renderPanel(); panel.hidden = false; wrap.classList.add('is-open');
+      var on = panel.querySelector('.is-on');
+      if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
+    }
+    function close(){ panel.hidden = true; wrap.classList.remove('is-open'); }
+    btn.addEventListener('click', function(){ panel.hidden ? open() : close(); });
+    document.addEventListener('click', function(e){ if (!wrap.contains(e.target)) close(); });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape') close(); });
+    var d = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    Object.defineProperty(sel, 'value', {
+      configurable: true,
+      get: function(){ return d.get.call(sel); },
+      set: function(v){ d.set.call(sel, v); syncLabel(); }
+    });
+    new MutationObserver(function(){
+      syncLabel();
+      if (!panel.hidden) renderPanel();
+    }).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+    sel.addEventListener('change', syncLabel);
+    syncLabel();
+  }
+  function init(){ Array.prototype.forEach.call(document.querySelectorAll('select'), build); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
