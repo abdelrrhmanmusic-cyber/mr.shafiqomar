@@ -831,6 +831,28 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
   .lv-file small{color:var(--muted);font-size:10.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
   .lv-file.is-on{border-color:var(--accent)}
   .lv-file.is-off{opacity:.55;border-style:dashed}
+  .lv-quiz{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+  .lv-quiz-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+  .lv-quiz-head b{font-size:12.5px}
+  .lv-quiz-head .lv-qcount{font-size:11.5px;color:var(--muted);margin-inline-end:auto}
+  .lv-quiz-head .adm-btn{padding:5px 10px;font-size:11.5px}
+  .lv-qrow{display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:10px;padding:7px 9px;margin-bottom:6px}
+  .lv-qrow .lv-qtext{flex:1 1 auto;font-size:12px;line-height:1.6;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .lv-qrow .lv-qmeta{font-size:10.5px;color:var(--muted);white-space:nowrap}
+  .lv-qrow button{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:8px;width:26px;height:26px;font:inherit;font-size:12px;cursor:pointer;padding:0}
+  .lv-qrow button:active{transform:scale(.94)}
+  .lv-qrow .lv-qdel{background:#B3352B;border-color:#B3352B;color:#fff;width:auto;padding:0 9px;font-size:11.5px}
+  .q-tf{display:flex;gap:8px}
+  .q-tf .adm-btn{flex:1;padding:10px}
+  .q-tf .adm-btn.is-on{background:var(--accent);color:var(--accent-contrast);border-color:var(--accent)}
+  .q-opt{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .q-opt input[type=text]{flex:1}
+  .q-opt .q-pick{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer;font:inherit}
+  .q-opt .q-pick.is-on{background:var(--accent);border-color:var(--accent);color:var(--accent-contrast)}
+  .res-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line-soft);font-size:12.5px}
+  .res-row b{font-size:12.5px}
+  .res-row .res-sc{white-space:nowrap;font-weight:700}
+  .res-pend{font-size:10.5px;background:#B3352B;color:#fff;border-radius:99px;padding:2px 7px;margin-inline-start:6px}
   .lv-vid-del{background:#B3352B;border-color:#B3352B;color:#fff}
   .lv-vid-del:hover{background:#9c2c24;border-color:#9c2c24;color:#fff}
   .btn-danger{background:#B3352B;border-color:#B3352B;color:#fff}
@@ -1026,6 +1048,49 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
       <button class="btn btn-danger" type="button" id="delYes">نعم</button>
       <button class="adm-btn" type="button" id="delNo">لا</button>
     </div>
+  </div>
+</div>
+
+<div class="pw-modal" id="qModal" hidden>
+  <div class="pw-card" role="dialog" aria-modal="true" aria-labelledby="qTitle">
+    <h3 id="qTitle">سؤال جديد</h3>
+    <label class="adm-field">نوع السؤال
+      <select class="inp" id="qKind">
+        <option value="mcq">اختياري</option>
+        <option value="tf">صح وغلط</option>
+        <option value="fill">أكمل</option>
+        <option value="essay">مقالي</option>
+      </select>
+    </label>
+    <label class="adm-field">نص السؤال<textarea class="inp" id="qText" rows="3"></textarea></label>
+    <div id="qMcqBox">
+      <div class="q-opt"><button class="q-pick" type="button" data-i="0">✓</button><input class="inp" id="qOpt0" type="text" placeholder="الاختيار الأول"></div>
+      <div class="q-opt"><button class="q-pick" type="button" data-i="1">✓</button><input class="inp" id="qOpt1" type="text" placeholder="الاختيار الثاني"></div>
+      <div class="q-opt"><button class="q-pick" type="button" data-i="2">✓</button><input class="inp" id="qOpt2" type="text" placeholder="الاختيار الثالث (اختياري)"></div>
+      <div class="q-opt"><button class="q-pick" type="button" data-i="3">✓</button><input class="inp" id="qOpt3" type="text" placeholder="الاختيار الرابع (اختياري)"></div>
+      <p class="pw-hint">دوس على ✓ جنب الاختيار الصح.</p>
+    </div>
+    <div id="qTfBox" class="q-tf" hidden>
+      <button class="adm-btn" type="button" data-tf="true">صح</button>
+      <button class="adm-btn" type="button" data-tf="false">غلط</button>
+    </div>
+    <div id="qFillBox" hidden>
+      <label class="adm-field">الإجابة الصح<input class="inp" id="qAnsFill" type="text" placeholder="الكلمة أو العبارة الصح"></label>
+    </div>
+    <div id="qEssayBox" hidden><p class="pw-hint">السؤال المقالي بيتحفظ للتصحيح اليدوي.</p></div>
+    <label class="adm-field">الدرجة<input class="inp" id="qPoints" type="number" min="1" value="1" inputmode="numeric"></label>
+    <div class="pw-actions">
+      <button class="btn btn-primary" type="button" id="qSave">حفظ السؤال</button>
+      <button class="adm-btn" type="button" id="qCancel">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="pw-modal" id="resModal" hidden>
+  <div class="pw-card" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+    <h3 id="resTitle">النتايج</h3>
+    <div id="resBody"></div>
+    <div class="pw-actions"><button class="adm-btn" type="button" id="resClose">إغلاق</button></div>
   </div>
 </div>
 
@@ -1409,7 +1474,19 @@ async function lvOpenVideos(id){
   $('#lvVidList').innerHTML = '<div class="lv-empty">بجيب الفيديوهات…</div>';
   try {
     const d = await apiJson('/api/admin-videos?course=' + encodeURIComponent(id));
-    lvRenderVideos(d.videos || []);
+    const vids = d.videos || [];
+    QALL = [];
+    for (const v of vids){
+      v.questions = { homework: [], exam: [] };
+      try {
+        const q = await apiJson('/api/admin-videos?questions=' + encodeURIComponent(v.id));
+        const list = q.questions || [];
+        v.questions.homework = list.filter(x => x.section === 'homework');
+        v.questions.exam = list.filter(x => x.section !== 'homework');
+        QALL = QALL.concat(list);
+      } catch (e) {}
+    }
+    lvRenderVideos(vids);
   } catch (e) {
     if (e.message !== 'unauthorized') $('#lvVidList').innerHTML = '<div class="lv-empty">مش قادر أجيب الفيديوهات</div>';
   }
@@ -1430,9 +1507,20 @@ function lvRenderVideos(list){
         return '<button class="lv-file ' + (got ? 'is-on' : 'is-off') + '" type="button" data-att="' + f.k + '" data-vid="' + v.id + '">' +
           '<b>' + f.t + '</b><small>' + esc(got && got.name ? got.name : 'ارفع ملف') + '</small></button>';
       }).join('')}</div>
+      <div class="lv-quiz">${['homework','exam'].map(k => {
+        const list = (v.questions && v.questions[k]) || [];
+        return '<div class="lv-quiz-head"><b>' + (k === 'homework' ? 'الواجب' : 'الامتحان') + '</b>' +
+          '<span class="lv-qcount">' + list.length + ' سؤال</span>' +
+          '<button class="adm-btn" type="button" data-addq="' + k + '" data-vid="' + v.id + '">+ سؤال</button>' +
+          '<button class="adm-btn" type="button" data-res="' + k + '" data-vid="' + v.id + '">النتايج</button></div>' +
+          '<div data-qlist="' + k + '" data-vid="' + v.id + '">' + list.map((q, qi) => qRow(q, qi, list.length, k, v.id)).join('') + '</div>';
+      }).join('')}</div>
     </div>`).join('');
   $$('#lvVidList [data-del]').forEach(b => b.addEventListener('click', () => askDeleteVideo(b)));
   $$('#lvVidList [data-att]').forEach(b => b.addEventListener('click', () => pickLessonFile(b.dataset.vid, b.dataset.att)));
+  $$('#lvVidList [data-addq]').forEach(b => b.addEventListener('click', () => openQ(b.dataset.vid, b.dataset.addq, null)));
+  $$('#lvVidList [data-res]').forEach(b => b.addEventListener('click', () => openResults(b.dataset.vid, b.dataset.res)));
+  bindQuestionRows();
 }
 /* ===== إضافة فيديو: مودال + رفع ===== */
 function vidOpen(){
@@ -1446,6 +1534,134 @@ function vidOpen(){
   $('#vidName').focus();
 }
 function vidClose(){ $('#vidModal').hidden = true; }
+/* ===== أسئلة الواجب والامتحان ===== */
+const QKIND = { mcq: 'اختياري', tf: 'صح وغلط', fill: 'أكمل', essay: 'مقالي' };
+function qRow(q, i, n, kind, vid){
+  return '<div class="lv-qrow" data-qid="' + q.id + '">' +
+    '<span class="lv-qmeta">' + (i + 1) + '.</span>' +
+    '<span class="lv-qtext">' + esc(q.text) + '</span>' +
+    '<span class="lv-qmeta">' + (QKIND[q.kind] || q.kind) + ' · ' + q.points + ' درجة</span>' +
+    '<button type="button" data-move="up" data-qid="' + q.id + '" data-vid="' + vid + '" data-kind="' + kind + '">↑</button>' +
+    '<button type="button" data-move="down" data-qid="' + q.id + '" data-vid="' + vid + '" data-kind="' + kind + '">↓</button>' +
+    '<button type="button" data-editq="' + q.id + '" data-vid="' + vid + '" data-kind="' + kind + '">✎</button>' +
+    '<button type="button" class="lv-qdel" data-delq="' + q.id + '" data-vid="' + vid + '" data-kind="' + kind + '">حذف</button>' +
+    '</div>';
+}
+let QVID = null, QKINDNAME = 'exam', QID = null, QTF = 'true', QPICK = 0, QALL = [];
+function bindQuestionRows(){
+  $$('#lvVidList [data-editq]').forEach(b => b.addEventListener('click', () => {
+    const q = QALL.find(x => x.id === b.dataset.editq);
+    openQ(b.dataset.vid, b.dataset.kind, q);
+  }));
+  $$('#lvVidList [data-delq]').forEach(b => b.addEventListener('click', () => askDeleteQuestion(b)));
+  $$('#lvVidList [data-move]').forEach(b => b.addEventListener('click', () => moveQuestion(b)));
+}
+function openQ(vid, kind, q){
+  QVID = vid; QKINDNAME = kind; QID = q ? q.id : null;
+  $('#qTitle').textContent = (q ? 'تعديل سؤال' : 'سؤال جديد') + ' — ' + (kind === 'homework' ? 'الواجب' : 'الامتحان');
+  $('#qKind').value = q ? q.kind : 'mcq';
+  $('#qText').value = q ? q.text : '';
+  $('#qPoints').value = q ? q.points : 1;
+  QTF = q && q.kind === 'tf' ? String(q.answer) : 'true';
+  QPICK = q && q.kind === 'mcq' ? Number(q.answer) || 0 : 0;
+  const ch = (q && q.choices && q.choices.length) ? q.choices : ['', '', '', ''];
+  for (let i = 0; i < 4; i++) $('#qOpt' + i).value = ch[i] || '';
+  $('#qAnsFill').value = q && q.kind === 'fill' ? q.answer : '';
+  paintQForm();
+  $('#qModal').hidden = false;
+  $('#qText').focus();
+}
+function paintQForm(){
+  const k = $('#qKind').value;
+  $('#qMcqBox').hidden = k !== 'mcq';
+  $('#qTfBox').hidden = k !== 'tf';
+  $('#qFillBox').hidden = k !== 'fill';
+  $('#qEssayBox').hidden = k !== 'essay';
+  $$('#qTfBox .adm-btn').forEach(b => b.classList.toggle('is-on', b.dataset.tf === QTF));
+  $$('#qMcqBox .q-pick').forEach((b, i) => b.classList.toggle('is-on', i === QPICK));
+}
+function closeQ(){ $('#qModal').hidden = true; QID = null; }
+$('#qKind').addEventListener('change', paintQForm);
+$$('#qTfBox .adm-btn').forEach(b => b.addEventListener('click', () => { QTF = b.dataset.tf; paintQForm(); }));
+$$('#qMcqBox .q-pick').forEach((b, i) => b.addEventListener('click', () => { QPICK = i; paintQForm(); }));
+$('#qCancel').addEventListener('click', closeQ);
+$('#qModal').addEventListener('click', e => { if (e.target === $('#qModal')) closeQ(); });
+$('#qSave').addEventListener('click', async () => {
+  const kind = $('#qKind').value;
+  const text = $('#qText').value.trim();
+  if (!text){ toast('اكتب السؤال الأول'); return; }
+  const body = { id: QID, videoId: QVID, section: QKINDNAME, kind: kind, text: text, points: Number($('#qPoints').value) || 1 };
+  if (kind === 'mcq'){
+    const choices = [0,1,2,3].map(i => $('#qOpt' + i).value.trim()).filter(Boolean);
+    if (choices.length < 2){ toast('محتاج اختيارين على الأقل'); return; }
+    body.choices = choices; body.answer = String(QPICK);
+  } else if (kind === 'tf'){
+    body.answer = QTF;
+  } else if (kind === 'fill'){
+    const a = $('#qAnsFill').value.trim();
+    if (!a){ toast('اكتب الإجابة الصح'); return; }
+    body.answer = a;
+  } else {
+    body.answer = '';
+  }
+  const btn = $('#qSave'); btn.disabled = true;
+  try {
+    await apiJson('/api/admin-videos?action=save-question', { method:'POST', body: body });
+    toast('تم حفظ السؤال');
+    closeQ();
+    lvOpenVideos(LV.open);
+  } catch (e) { if (e.message !== 'unauthorized') toast('مش قادر أحفظ السؤال'); }
+  btn.disabled = false;
+});
+let DELQ = null;
+function askDeleteQuestion(btn){
+  DELQ = { id: btn.dataset.delq, vid: btn.dataset.vid };
+  const qrow = btn.closest('.lv-qrow');
+  $('#delName').textContent = qrow ? qrow.querySelector('.lv-qtext').textContent.trim().slice(0, 60) : '';
+  $('#delYes').onclick = null;
+  $('#delModal').hidden = false;
+  const yes = $('#delYes');
+  yes.onclick = async () => {
+    $('#delModal').hidden = true;
+    const row = btn.parentNode;
+    row.remove();
+    try {
+      await apiJson('/api/admin-videos?qid=' + encodeURIComponent(DELQ.id), { method:'DELETE' });
+      toast('تم حذف السؤال');
+    } catch (e) {
+      if (e.message !== 'unauthorized'){ toast('مش قادر أحذف السؤال'); lvOpenVideos(LV.open); }
+    }
+  };
+}
+async function moveQuestion(btn){
+  const wrap = btn.closest('[data-qlist]');
+  const rows = [...wrap.querySelectorAll('.lv-qrow')];
+  const i = rows.findIndex(r => r.dataset.qid === btn.dataset.qid);
+  const j = btn.dataset.move === 'up' ? i - 1 : i + 1;
+  if (j < 0 || j >= rows.length) return;
+  const ids = rows.map(r => r.dataset.qid);
+  const t = ids[i]; ids[i] = ids[j]; ids[j] = t;
+  wrap.insertBefore(rows[j], rows[i]);
+  try { await apiJson('/api/admin-videos?action=reorder-questions', { method:'POST', body:{ videoId: btn.dataset.vid, ids: ids } }); }
+  catch (e) { if (e.message !== 'unauthorized') toast('مش قادر أرتّب'); }
+}
+async function openResults(vid, kind){
+  $('#resTitle').textContent = 'نتايج ' + (kind === 'homework' ? 'الواجب' : 'الامتحان');
+  $('#resBody').innerHTML = '<div class="lv-empty">بجيب النتايج…</div>';
+  $('#resModal').hidden = false;
+  try {
+    const d = await apiJson('/api/admin-videos?results=' + encodeURIComponent(vid));
+    const rows = (d.attempts || []).filter(a => a.kind === kind);
+    if (!rows.length){ $('#resBody').innerHTML = '<div class="lv-empty">مفيش طلاب سلّموا لسه.</div>'; return; }
+    $('#resBody').innerHTML = rows.map(a =>
+      '<div class="res-row"><div><b>' + esc(a.name || 'طالب') + '</b><br><small>' + esc('+' + (a.phone || '')) + '</small></div>' +
+      '<div class="res-sc">' + a.score + ' / ' + a.total +
+      (a.pending ? '<span class="res-pend">' + a.pending + ' مقالي</span>' : '') + '</div></div>'
+    ).join('');
+  } catch (e) { $('#resBody').innerHTML = '<div class="lv-empty">مش قادر أجيب النتايج</div>'; }
+}
+$('#resClose').addEventListener('click', () => { $('#resModal').hidden = true; });
+
 /* ===== ملفات الحصة: واجب / امتحان / ملخص ===== */
 const FILE_KINDS = [
   { k: 'homework', t: 'واجب' },
@@ -1494,6 +1710,7 @@ let DEL_ID = null, DEL_ROW = null;
 function askDeleteVideo(btn){
   const row = btn.closest('.lv-vid');
   if (!row) return;
+  $('#delYes').onclick = null;
   DEL_ID = btn.dataset.del; DEL_ROW = row;
   $('#delName').textContent = (row.querySelector('b') || {}).textContent || '';
   $('#delModal').hidden = false;
