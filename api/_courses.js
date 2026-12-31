@@ -18,9 +18,11 @@ async function ensure() {
     old_price INTEGER,
     sort INTEGER,
     created_at INTEGER,
-    updated_at INTEGER
+    updated_at INTEGER,
+    image TEXT
   )`, []);
   await store.d1('CREATE INDEX IF NOT EXISTS idx_courses_grade ON courses(grade)', []);
+  try { await store.d1('ALTER TABLE courses ADD COLUMN image TEXT', []); } catch (e) { /* موجود بالفعل */ }
   await store.d1('CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)', []);
   await store.d1(`CREATE TABLE IF NOT EXISTS videos (
     id TEXT PRIMARY KEY,
@@ -68,7 +70,8 @@ async function seedIfEmpty() {
 function mapCourse(r) {
   return {
     id: r.id, grade: r.grade, title: r.title, subject: r.subject, term: r.term,
-    price: Number(r.price) || 0, oldPrice: Number(r.old_price) || 0, sort: Number(r.sort) || 0
+    price: Number(r.price) || 0, oldPrice: Number(r.old_price) || 0, sort: Number(r.sort) || 0,
+    image: r.image || ''
   };
 }
 
@@ -91,15 +94,16 @@ async function saveCourse(c) {
   await ensure();
   const now = Date.now();
   const exists = await getCourse(c.id);
+  const image = (c.image === undefined || c.image === null) ? (exists ? exists.image : '') : String(c.image).trim();
   if (exists) {
     await store.d1(
-      'UPDATE courses SET grade = ?, title = ?, subject = ?, term = ?, price = ?, old_price = ?, updated_at = ? WHERE id = ?',
-      [c.grade, c.title, c.subject, c.term, c.price, c.oldPrice, now, c.id]
+      'UPDATE courses SET grade = ?, title = ?, subject = ?, term = ?, price = ?, old_price = ?, image = ?, updated_at = ? WHERE id = ?',
+      [c.grade, c.title, c.subject, c.term, c.price, c.oldPrice, image, now, c.id]
     );
   } else {
     await store.d1(
-      'INSERT INTO courses (id, grade, title, subject, term, price, old_price, sort, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [c.id, c.grade, c.title, c.subject, c.term, c.price, c.oldPrice, 1000 + Math.floor(now / 1000) % 100000, now, now]
+      'INSERT INTO courses (id, grade, title, subject, term, price, old_price, sort, created_at, updated_at, image) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [c.id, c.grade, c.title, c.subject, c.term, c.price, c.oldPrice, 1000 + Math.floor(now / 1000) % 100000, now, now, image]
     );
   }
   return getCourse(c.id);

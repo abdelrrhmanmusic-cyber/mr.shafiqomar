@@ -56,7 +56,8 @@ module.exports = async function handler(req, res) {
         subject: String(b.subject || 'اللغة العربية').trim(),
         term: String(b.term || 'الترم الأول').trim(),
         price: Math.max(0, parseInt(b.price, 10) || 0),
-        oldPrice: Math.max(0, parseInt(b.oldPrice, 10) || 0)
+        oldPrice: Math.max(0, parseInt(b.oldPrice, 10) || 0),
+        image: (b.image === undefined || b.image === null) ? undefined : String(b.image).trim()
       };
       const saved = await courses.saveCourse(course);
       return res.status(200).json({ ok: true, course: saved });
