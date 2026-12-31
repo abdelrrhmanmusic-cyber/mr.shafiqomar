@@ -1307,12 +1307,23 @@ async function openSolve(){
   }
   const tk = qzToken();
   if (!tk){ host.innerHTML = headHtml + loginBox('سجّل دخولك الأول عشان تحل ' + solveLabel(sec) + '.'); return; }
-  host.innerHTML = headHtml + '<div class="solve-empty">بجيب الأسئلة…</div>';
+  const qKey = 'so-q-' + v.id + '-' + sec;
   let qs = [], mine = null;
+  const cachedQ = cacheGet(qKey, 2 * 60 * 1000);
+  if (cachedQ){
+    qs = cachedQ.questions || []; mine = cachedQ.mine || null;
+    if (qs.length){
+      SOLVE = { videoId: v.id, sec: sec, qs: qs, mine: mine, answers: {}, details: null };
+      if (mine && mine.answers) SOLVE.answers = mine.answers;
+      renderSolve(headHtml);
+      return;
+    }
+  }
   try {
     const r = await fetch('/api/my-courses?exam=' + encodeURIComponent(v.id) + '&section=' + sec, { headers: { Authorization: 'Bearer ' + tk } });
     if (r.status === 401){ host.innerHTML = headHtml + loginBox('سجّل دخولك من جديد عشان تحل ' + solveLabel(sec) + '.'); return; }
     const d = await r.json();
+    cacheSet(qKey, d);
     qs = (d && d.questions) || []; mine = (d && d.mine) || null;
   } catch (e) {
     host.innerHTML = headHtml + '<div class="solve-empty">مش قادر أجيب الأسئلة دلوقتي. جرّب تحدّث الصفحة.</div>';
@@ -1389,6 +1400,7 @@ async function submitSolve(btn){
     const d = await r.json();
     if (!r.ok || !d.ok) throw new Error(d.error || 'failed');
     SOLVE.mine = { score: d.score, total: d.total, pending: d.pending, answers: SOLVE.answers };
+    try { sessionStorage.removeItem('so-q-' + SOLVE.videoId + '-' + SOLVE.sec); } catch (e) {}
     renderSolve($('#solveView').querySelector('.solve-head').outerHTML);
     const res = $('#solveView .qz-result');
     if (res) res.scrollIntoView({ block: 'center' });
@@ -1397,12 +1409,39 @@ async function submitSolve(btn){
   }
 }
 
+function cacheGet(key, ttl){
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return null;
+    const o = JSON.parse(raw);
+    if (!o || !o.d) return null;
+    if (ttl && Date.now() - (o.t || 0) > ttl) return null;
+    return o.d;
+  } catch (e) { return null; }
+}
+function cacheSet(key, d){
+  try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
+}
+
 (async function load(){
   setTimeout(() => document.body.classList.add('so-ready'), 4000);
   if (!courseId){
     statePanel('<b>مفيش كورس متحدد</b><span>ارجع للكورسات واختار كورس من صفك.</span><a class="btn btn-primary" href="index.html#courses">كل الكورسات</a>');
     playlistEl.innerHTML = '<p class="pl-empty"></p>';
     document.body.classList.add('so-ready');
+    return;
+  }
+  const cachedCourse = cacheGet('so-course-' + courseId, 5 * 60 * 1000);
+  if (cachedCourse && cachedCourse.course){
+    renderCourse(cachedCourse.course);
+    VIDEOS = Array.isArray(cachedCourse.videos) ? cachedCourse.videos : [];
+    renderVideos();
+    if (SOLVE_SEC) await openSolve();
+    document.body.classList.add('so-ready');
+    fetch(API_BASE + '/api/courses?id=' + encodeURIComponent(courseId))
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.ok && d.course) cacheSet('so-course-' + courseId, d); })
+      .catch(function () {});
     return;
   }
   try {
@@ -1414,6 +1453,7 @@ async function submitSolve(btn){
       document.body.classList.add('so-ready');
       return;
     }
+    cacheSet('so-course-' + courseId, d);
     renderCourse(d.course);
     VIDEOS = Array.isArray(d.videos) ? d.videos : [];
     renderVideos();
@@ -1434,7 +1474,35 @@ document.addEventListener('click', function (e) {
   if (a.origin && a.origin !== location.origin) return;
   e.preventDefault();
   document.documentElement.classList.add('soLeaving');
-  setTimeout(function () { location.href = a.href; }, 170);
+  var go = function () { location.href = a.href; };
+  var work = null;
+  try {
+    var u = new URL(a.href);
+    if (u.pathname.indexOf('course.html') > -1) {
+      var vid = u.searchParams.get('v');
+      var sec = u.searchParams.get('solve');
+      var cid = u.searchParams.get('id');
+      if (sec && vid) {
+        var tk = qzToken();
+        if (tk) {
+          work = fetch('/api/my-courses?exam=' + encodeURIComponent(vid) + '&section=' + sec, { headers: { Authorization: 'Bearer ' + tk } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) { if (d) cacheSet('so-q-' + vid + '-' + sec, d); })
+            .catch(function () {});
+        }
+      } else if (cid) {
+        work = fetch(API_BASE + '/api/courses?id=' + encodeURIComponent(cid))
+          .then(function (r) { return r.json(); })
+          .then(function (d) { if (d && d.ok && d.course) cacheSet('so-course-' + cid, d); })
+          .catch(function () {});
+      }
+    }
+  } catch (err) {}
+  if (work) {
+    Promise.race([work, new Promise(function (res) { setTimeout(res, 1200); })]).then(function () { setTimeout(go, 120); });
+  } else {
+    setTimeout(go, 170);
+  }
 });
 </script>
 

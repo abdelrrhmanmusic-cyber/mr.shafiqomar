@@ -1570,7 +1570,27 @@ document.addEventListener('click', function (e) {
   if (a.origin && a.origin !== location.origin) return;
   e.preventDefault();
   document.documentElement.classList.add('soLeaving');
-  setTimeout(function () { location.href = a.href; }, 170);
+  var go = function () { location.href = a.href; };
+  var work = null;
+  try {
+    var u = new URL(a.href);
+    if (u.pathname.indexOf('course.html') > -1) {
+      var cid = u.searchParams.get('id');
+      if (cid) {
+        work = fetch('/api/courses?id=' + encodeURIComponent(cid))
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (d && d.ok && d.course) { try { sessionStorage.setItem('so-course-' + cid, JSON.stringify({ t: Date.now(), d: d })); } catch (e) {} }
+          })
+          .catch(function () {});
+      }
+    }
+  } catch (err) {}
+  if (work) {
+    Promise.race([work, new Promise(function (res) { setTimeout(res, 1200); })]).then(function () { setTimeout(go, 120); });
+  } else {
+    setTimeout(go, 170);
+  }
 });
 </script>
 </body>
