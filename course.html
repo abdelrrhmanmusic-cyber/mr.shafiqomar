@@ -691,6 +691,12 @@ html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="s
 .pl-txt b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl-txt small{color:var(--muted);font-size:11.5px}
 .pl-empty{color:var(--muted);font-size:13px;line-height:1.9}
+.pl-row{display:flex;align-items:center;gap:7px;min-width:0}
+.pl-badge{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;background:var(--accent);color:var(--accent-contrast);font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;line-height:1.6}
+.pl-item.is-locked{background:var(--surface-2)}
+.pl-item.is-locked .pl-txt b{color:var(--muted)}
+.pl-lock{width:13px;height:13px;stroke:var(--muted);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.pl-item.is-locked .pl-num{background:transparent;border:1px dashed var(--line)}
 @media (max-width:600px){
   .course-page{padding:16px 0 44px}
   .course-head{padding:16px}
@@ -898,7 +904,7 @@ html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="s
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="player.js"></script>
+<script src="videos.js"></script>
 <script>
 const API_BASE = (window.SO_CONFIG && window.SO_CONFIG.apiBase) || '';
 const $ = (s, r=document) => r.querySelector(s);
@@ -960,8 +966,12 @@ const LEGACY = { g1:'الصف الأول الابتدائي', g2:'الصف ال�
 function gradeLabel(id){ for (const s of STAGES){ const g = s.grades.find(x => x[0] === id); if (g) return g[1]; } return LEGACY[id] || id || ''; }
 function stageLabel(id){ for (const s of STAGES){ if (s.grades.some(g => g[0] === id)) return s.name; } return ''; }
 
-/* ===== القفل (لسه مفيش اشتراكات) ===== */
-function isUnlocked(course){ return true; /* TODO: هنا يتبص على /api/my-courses ويتأكد إن الطالب مشترك */ }
+/* ===== القفل ===== */
+/* الحصة الأولى مجانية، والباقي محتاج اشتراك. الاشتراكات لسه مش متوصلة بالسيرفر. */
+function hasSubscription(){ return false; /* TODO: يتبص على /api/my-courses */
+}
+function isLessonLocked(i){ return i > 0 && !hasSubscription(); }
+function isUnlocked(course){ return true; }
 
 /* ===== التشغيل ===== */
 const params = new URLSearchParams(location.search);
@@ -978,6 +988,13 @@ function statePanel(html){ SOVideo.destroy(); playerEl.innerHTML = '<div class="
 
 function playVideo(i){
   const v = VIDEOS[i]; if (!v) return;
+  if (!v.url){
+    SOVideo.destroy();
+    playerEl.innerHTML = '<div class="player-state"><b>' + esc(v.title || 'الحصة دي') + '</b><span>فيديو الحصة دي هيتضاف قريب.</span></div>';
+    current = i;
+    $$('#playlist .pl-item').forEach((b, k) => b.classList.toggle('is-active', k === i));
+    return;
+  }
   current = i;
   const q = $('#qbar');
   if (q){ q.hidden = true; q.innerHTML = ''; }
@@ -994,15 +1011,31 @@ function renderVideos(){
   if (!isUnlocked()){ statePanel('<b>الكورس ده محتاج اشتراك</b><span>اشترك في الكورس عشان تشوف الحصص.</span>'); }
   else playVideo(0);
 
-  playlistEl.innerHTML = VIDEOS.map((v, i) => `
-    <button class="pl-item ${i === 0 ? 'is-active' : ''}" type="button" data-i="${i}">
-      <span class="pl-num">${fmt(i + 1)}</span>
-      <span class="pl-txt"><b>${esc(v.title || ('حصة ' + fmt(i + 1)))}</b><small>${esc(SOVideo.label(SOVideo.detect(v.url, v.provider).type))}</small></span>
-    </button>`).join('');
+  const LOCK = '<svg class="pl-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>';
+  playlistEl.innerHTML = VIDEOS.map((v, i) => {
+    const locked = isLessonLocked(i);
+    const badge = i === 0 ? '<span class="pl-badge">مجاني</span>' : '';
+    return `<button class="pl-item ${i === current ? 'is-active' : ''} ${locked ? 'is-locked' : ''}" type="button" data-i="${i}">
+      <span class="pl-num">${locked ? LOCK : fmt(i + 1)}</span>
+      <span class="pl-txt">
+        <span class="pl-row"><b>${esc(v.title || ('حصة ' + fmt(i + 1)))}</b>${badge}</span>
+        ${locked ? '<small>محتاجة اشتراك</small>' : ''}
+      </span>
+    </button>`;
+  }).join('');
   $$('#playlist .pl-item').forEach(b => b.addEventListener('click', () => {
-    if (!isUnlocked()) return;
-    playVideo(Number(b.dataset.i));
+    const i = Number(b.dataset.i);
+    if (isLessonLocked(i)){ showLockedLesson(VIDEOS[i]); return; }
+    playVideo(i);
   }));
+}
+
+function showLockedLesson(v){
+  $$('#playlist .pl-item').forEach(b => b.classList.remove('is-active'));
+  SOVideo.destroy();
+  playerEl.innerHTML = '<div class="player-state"><b>' + esc(v.title || 'الحصة دي') + ' محتاجة اشتراك</b>' +
+    '<span>الحصة الأولى مفتوحة مجاناً. عشان تتفرج على باقي الحصص، اشترك في الكورس.</span>' +
+    '<a class="btn btn-primary" href="checkout.html?id=' + encodeURIComponent(courseId) + '">اشترك في الكورس</a></div>';
 }
 
 function renderCourse(course){
