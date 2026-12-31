@@ -120,6 +120,19 @@ module.exports = async function handler(req, res) {
         });
       }
 
+      /* --- حفظ ملف (واجب / امتحان / ملخص) على الحصة --- */
+      if (action === 'attach') {
+        const videoId = String(b.videoId || '').trim();
+        const kind = String(b.kind || '').trim();
+        if (!videoId) return res.status(400).json({ error: 'bad_video' });
+        if (['homework', 'exam', 'summary'].indexOf(kind) === -1) return res.status(400).json({ error: 'bad_kind' });
+        const fileUrl = String(b.url || '').trim();
+        if (fileUrl && !/^https?:\/\//i.test(fileUrl)) return res.status(400).json({ error: 'bad_url' });
+        const files = await courses.addVideoFile(videoId, kind, fileUrl, String(b.name || '').trim());
+        if (!files) return res.status(404).json({ error: 'not_found' });
+        return res.status(200).json({ ok: true, files: files });
+      }
+
       /* --- إضافة الفيديو بعد الرفع (أو بلينك) --- */
       const courseId = String(b.courseId || '').trim();
       const url = String(b.url || '').trim();
