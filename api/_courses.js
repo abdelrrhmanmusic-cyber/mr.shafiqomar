@@ -142,4 +142,81 @@ async function deleteVideo(id) {
   await store.d1('DELETE FROM videos WHERE id = ?', [id]);
 }
 
-module.exports = { ensure, listCourses, getCourse, saveCourse, listVideos, addVideo, deleteVideo, addVideoFile };
+/* ===== الأسئلة والمحاولات ===== */
+function parseJson(raw, fallback) {
+  try { const v = raw ? JSON.parse(raw) : fallback; return v === null || v === undefined ? fallback : v; }
+  catch (e) { return fallback; }
+}
+
+async function listQuestions(videoId, section) {
+  await ensure();
+  const rows = section
+    ? await store.d1('SELECT * FROM questions WHERE video_id = ? AND section = ? ORDER BY sort ASC, created_at ASC', [videoId, section])
+    : await store.d1('SELECT * FROM questions WHERE video_id = ? ORDER BY section ASC, sort ASC, created_at ASC', [videoId]);
+  return rows.map(r => ({
+    id: r.id, videoId: r.video_id, section: r.section || 'exam', kind: r.kind, text: r.text,
+    choices: parseJson(r.choices, []), answer: r.answer == null ? '' : String(r.answer),
+    points: Number(r.points) || 1, sort: Number(r.sort) || 0
+  }));
+}
+
+async function saveQuestion(q) {
+  await ensure();
+  const existing = await store.d1('SELECT id, sort FROM questions WHERE id = ?', [q.id]);
+  const sort = existing.length ? Number(existing[0].sort) || 0 : (Number(q.sort) || 0);
+  await store.d1(
+    'INSERT INTO questions (id, video_id, kind, text, choices, answer, points, sort, created_at, section) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ' +
+    'ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, text = excluded.text, choices = excluded.choices, answer = excluded.answer, points = excluded.points, section = excluded.section',
+    [q.id, q.videoId, q.kind, q.text, JSON.stringify(q.choices || []), String(q.answer == null ? '' : q.answer), Number(q.points) || 1, sort, Date.now(), q.section === 'homework' ? 'homework' : 'exam']
+  );
+  return { id: q.id };
+}
+
+async function deleteQuestion(id) {
+  await ensure();
+  await store.d1('DELETE FROM questions WHERE id = ?', [id]);
+}
+
+async function reorderQuestions(videoId, ids) {
+  await ensure();
+  for (let i = 0; i < ids.length; i++) {
+    await store.d1('UPDATE questions SET sort = ? WHERE id = ? AND video_id = ?', [i, ids[i], videoId]);
+  }
+}
+
+async function saveAttempt(a) {
+  await ensure();
+  await store.d1(
+    'INSERT INTO attempts (id, video_id, account_id, kind, answers, score, total, pending, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [a.id, a.videoId, a.accountId, a.kind, JSON.stringify(a.answers || {}), a.score, a.total, a.pending, Date.now()]
+  );
+  return { id: a.id };
+}
+
+async function listAttempts(videoId) {
+  await ensure();
+  const rows = await store.d1(
+    'SELECT a.*, acc.name AS acc_name, acc.phone AS acc_phone FROM attempts a LEFT JOIN accounts acc ON acc.id = a.account_id WHERE a.video_id = ? ORDER BY a.created_at DESC',
+    [videoId]
+  );
+  return rows.map(r => ({
+    id: r.id, videoId: r.video_id, accountId: r.account_id, kind: r.kind,
+    answers: parseJson(r.answers, {}), score: Number(r.score) || 0, total: Number(r.total) || 0,
+    pending: Number(r.pending) || 0, createdAt: r.created_at,
+    name: r.acc_name || '', phone: r.acc_phone || ''
+  }));
+}
+
+async function latestAttempt(videoId, accountId) {
+  await ensure();
+  const rows = await store.d1(
+    'SELECT * FROM attempts WHERE video_id = ? AND account_id = ? ORDER BY created_at DESC LIMIT 1',
+    [videoId, accountId]
+  );
+  if (!rows.length) return null;
+  const r = rows[0];
+  return { id: r.id, kind: r.kind, answers: parseJson(r.answers, {}), score: Number(r.score) || 0, total: Number(r.total) || 0, pending: Number(r.pending) || 0, createdAt: r.created_at };
+}
+
+module.exports = { ensure, listCourses, getCourse, saveCourse, listVideos, addVideo, deleteVideo, addVideoFile,
+  listQuestions, saveQuestion, deleteQuestion, reorderQuestions, saveAttempt, listAttempts, latestAttempt };
