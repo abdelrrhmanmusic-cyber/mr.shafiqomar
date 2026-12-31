@@ -31,5 +31,5 @@ jobs:
       - name: Encode pending lesson videos
         env:
           SITE: https://mrshafiqomar.vercel.app
-          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          ENCODE_KEY: ${{ secrets.ENCODE_KEY }}
         run: bash scripts/encode.sh
