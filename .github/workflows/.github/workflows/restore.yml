@@ -1,0 +1,20 @@
+name: restore-pages
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy the fixed pages over the old ones
+        run: |
+          git config user.name "site-bot"
+          git config user.email "site-bot@users.noreply.github.com"
+          if [ -f "index (2).html" ]; then cp "index (2).html" index.html; fi
+          if [ -f "course (2).html" ]; then cp "course (2).html" course.html; fi
+          rm -f "index (2).html" "course (2).html"
+          git add -A
+          git commit -m "Restore index and course pages (grade in WhatsApp message)" || echo "nothing to commit"
+          git push
