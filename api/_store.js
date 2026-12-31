@@ -106,6 +106,14 @@ async function updateName(id, name) {
   await d1('UPDATE accounts SET name = ? WHERE id = ?', [name, id]);
 }
 
+async function updatePasswordHash(id, hash) {
+  if (process.env.DB_DRIVER === 'memory') {
+    const row = mem.get(id); if (row) row.password_hash = hash;
+    return;
+  }
+  await d1('UPDATE accounts SET password_hash = ? WHERE id = ?', [hash, id]);
+}
+
 async function updatePhone(id, phone) {
   if (process.env.DB_DRIVER === 'memory') {
     const row = mem.get(id); if (row) row.phone = phone;
@@ -114,4 +122,4 @@ async function updatePhone(id, phone) {
   await d1('UPDATE accounts SET phone = ? WHERE id = ?', [phone, id]);
 }
 
-module.exports = { isConfigured, findByPhone, findById, updateName, updatePhone, insertAccount, markLogin, listAccounts, countAccounts, d1 };
+module.exports = { isConfigured, findByPhone, findById, updateName, updatePhone, updatePasswordHash, insertAccount, markLogin, listAccounts, countAccounts, d1 };
