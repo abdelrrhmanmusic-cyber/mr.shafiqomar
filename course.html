@@ -712,14 +712,36 @@ html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="s
   .card:active,[class*="-card"]:active,[class*="card "]:active,.acc-row:active,.lv-course:active,.search-item:active,.lv-vid:active{transform:scale(.985)}
 
   /* ==== ملفات الحصة: واجب / امتحان / ملخص ==== */
-  .lesson-files{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  .lesson-files{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
   .lesson-files[hidden]{display:none}
-  .lf-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px 8px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);text-decoration:none;font:inherit;font-size:12.5px;font-weight:700;text-align:center;transition:transform .1s ease,border-color .15s ease;-webkit-tap-highlight-color:transparent}
-  .lf-tile:active{transform:scale(.97)}
-  .lf-ico{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--surface-2);color:var(--accent)}
-  .lf-ico svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .lf-tile.is-off{opacity:.45;pointer-events:none}
-  .lf-tile.is-off .lf-ico{background:transparent;border:1px dashed var(--line)}
+  .lf-tile{display:flex;flex-direction:column;align-items:center;gap:9px;padding:0;border:0;background:transparent;color:var(--text);text-decoration:none;font:inherit;font-size:12.5px;font-weight:700;text-align:center;transition:transform .1s ease;-webkit-tap-highlight-color:transparent}
+  .lf-tile:active{transform:scale(.96)}
+  .lf-ico{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--accent);color:#F3ECDC}
+  .lf-ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .lf-tile.is-off{opacity:.5;pointer-events:none}
+  .lf-tile.is-off .lf-ico{background:transparent;border:1.5px dashed var(--line);color:var(--muted)}
+  /* ==== الواجب والامتحان ==== */
+  .quiz-wrap{margin-top:12px;display:flex;flex-direction:column;gap:12px}
+  .quiz-wrap[hidden]{display:none}
+  .qz-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+  .qz-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .qz-head b{font-size:14px}
+  .qz-head span{font-size:11.5px;color:var(--muted)}
+  .qz-q{margin-bottom:12px}
+  .qz-qt{font-size:13px;line-height:1.8;margin-bottom:7px;font-weight:600}
+  .qz-opt{display:flex;align-items:center;gap:8px;width:100%;text-align:start;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2);color:var(--text);font:inherit;font-size:12.5px;margin-bottom:6px;cursor:pointer;transition:transform .1s ease,border-color .15s ease}
+  .qz-opt:active{transform:scale(.98)}
+  .qz-opt.is-on{border-color:var(--accent);background:var(--surface);font-weight:700}
+  .qz-opt.is-ok{border-color:#0E7C5A;color:#0E7C5A;font-weight:700}
+  .qz-opt.is-bad{border-color:#B3352B;color:#B3352B}
+  .qz-inp{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2);color:var(--text);font:inherit;font-size:12.5px}
+  .qz-tf{display:flex;gap:8px}
+  .qz-tf .qz-opt{flex:1;justify-content:center;margin:0}
+  .qz-essay{width:100%;min-height:74px;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2);color:var(--text);font:inherit;font-size:12.5px;resize:vertical}
+  .qz-submit{width:100%;margin-top:6px}
+  .qz-result{margin-top:10px;border-radius:12px;padding:12px;background:var(--surface-2);border:1px solid var(--line);font-size:13px;font-weight:700;text-align:center}
+  .qz-result small{display:block;font-weight:400;font-size:11.5px;color:var(--muted);margin-top:4px}
+  .qz-locked{font-size:12.5px;color:var(--muted);text-align:center;padding:8px}
 </style>
 </head>
 <body>
@@ -874,6 +896,7 @@ html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="s
         </div>
         <div class="qbar" id="qbar" hidden></div>
         <div class="lesson-files" id="lessonFiles" hidden></div>
+        <div class="quiz-wrap" id="quizWrap" hidden></div>
       </div>
       <aside class="playlist" id="playlistWrap">
         <h2>حصص الكورس</h2>
@@ -1033,6 +1056,7 @@ function playVideo(i){
     playerEl.innerHTML = '<div class="player-state"><b>' + esc(v.title || 'الحصة دي') + '</b><span>فيديو الحصة دي هيتضاف قريب.</span></div>';
     current = i;
     renderFiles(v);
+    loadQuiz(v);
     $$('#playlist .pl-item').forEach((b, k) => b.classList.toggle('is-active', k === i));
     return;
   }
@@ -1041,6 +1065,7 @@ function playVideo(i){
   if (q){ q.hidden = true; q.innerHTML = ''; }
   SOVideo.mount(playerEl, v, { qualityHost: q });
   renderFiles(v);
+  loadQuiz(v);
   $$('#playlist .pl-item').forEach((b, k) => b.classList.toggle('is-active', k === i));
 }
 
@@ -1072,10 +1097,117 @@ function renderVideos(){
   }));
 }
 
+/* ===== الواجب والامتحان للطالب ===== */
+const QZ_SECTIONS = [
+  { k: 'homework', t: 'الواجب' },
+  { k: 'exam', t: 'الامتحان' }
+];
+let QZ = { videoId: null, data: { homework: null, exam: null }, answers: { homework: {}, exam: {} }, done: {} };
+
+function qzToken(){ try { return localStorage.getItem('so-token') || sessionStorage.getItem('so-token') || ''; } catch (e) { return ''; } }
+
+async function loadQuiz(v){
+  const box = $('#quizWrap');
+  if (!box) return;
+  if (!v){ box.hidden = true; return; }
+  QZ = { videoId: v.id, data: { homework: null, exam: null }, answers: { homework: {}, exam: {} }, done: {} };
+  box.hidden = false;
+  box.innerHTML = '<div class="qz-card"><div class="qz-locked">بجيب الواجب والامتحان…</div></div>';
+  const tk = qzToken();
+  if (!tk){
+    box.innerHTML = '<div class="qz-card"><div class="qz-locked">سجّل دخولك عشان تشوف الواجب والامتحان.<br><a class="btn btn-primary" style="margin-top:10px;display:inline-block" href="login.html">تسجيل الدخول</a></div></div>';
+    return;
+  }
+  const parts = [];
+  for (const sec of QZ_SECTIONS){
+    try {
+      const r = await fetch('/api/my-courses?exam=' + encodeURIComponent(v.id) + '&section=' + sec.k, { headers: { Authorization: 'Bearer ' + tk } });
+      if (r.status === 401){ box.innerHTML = '<div class="qz-card"><div class="qz-locked">سجّل دخولك من جديد عشان تشوف الواجب والامتحان.<br><a class="btn btn-primary" style="margin-top:10px;display:inline-block" href="login.html">تسجيل الدخول</a></div></div>'; return; }
+      const d = await r.json();
+      QZ.data[sec.k] = d.questions || [];
+      QZ.done[sec.k] = d.mine || null;
+    } catch (e) { QZ.data[sec.k] = []; }
+  }
+  box.innerHTML = QZ_SECTIONS.map(sec => quizCard(sec)).join('');
+  bindQuiz();
+}
+
+function quizCard(sec){
+  const qs = QZ.data[sec.k] || [];
+  if (!qs.length) return '';
+  const total = qs.reduce((a, q) => a + (Number(q.points) || 1), 0);
+  const mine = QZ.done[sec.k];
+  const body = qs.map((q, i) => questionHtml(q, i, sec.k, mine)).join('');
+  const result = mine
+    ? '<div class="qz-result">درجتك: ' + mine.score + ' من ' + mine.total +
+      (mine.pending ? '<small>فيه ' + mine.pending + ' درجة مقالية مستنية تصحيح</small>' : '<small>تم التصحيح</small>') + '</div>'
+    : '<button class="btn btn-primary qz-submit" type="button" data-submit="' + sec.k + '">سلّم ' + sec.t + '</button>';
+  return '<div class="qz-card" data-sec="' + sec.k + '">' +
+    '<div class="qz-head"><b>' + sec.t + '</b><span>' + qs.length + ' سؤال · ' + total + ' درجة</span></div>' +
+    body + result + '</div>';
+}
+
+function questionHtml(q, i, sec, mine){
+  const given = mine && mine.answers ? mine.answers[q.id] : QZ.answers[sec][q.id];
+  const locked = !!mine;
+  const num = '<div class="qz-qt">' + (i + 1) + '. ' + esc(q.text) + '</div>';
+  if (q.kind === 'mcq'){
+    return '<div class="qz-q">' + num + (q.choices || []).map((c, ci) =>
+      '<button class="qz-opt' + (String(given) === String(ci) ? ' is-on' : '') + '" type="button" data-q="' + q.id + '" data-sec="' + sec + '" data-v="' + ci + '"' + (locked ? ' disabled' : '') + '>' + esc(c) + '</button>'
+    ).join('') + '</div>';
+  }
+  if (q.kind === 'tf'){
+    return '<div class="qz-q">' + num + '<div class="qz-tf">' +
+      ['true', 'false'].map(v => '<button class="qz-opt' + (String(given) === v ? ' is-on' : '') + '" type="button" data-q="' + q.id + '" data-sec="' + sec + '" data-v="' + v + '"' + (locked ? ' disabled' : '') + '>' + (v === 'true' ? 'صح' : 'غلط') + '</button>').join('') +
+      '</div></div>';
+  }
+  if (q.kind === 'fill'){
+    return '<div class="qz-q">' + num + '<input class="qz-inp" type="text" data-q="' + q.id + '" data-sec="' + sec + '" value="' + esc(given || '') + '"' + (locked ? ' disabled' : '') + ' placeholder="اكتب الإجابة"></div>';
+  }
+  return '<div class="qz-q">' + num + '<textarea class="qz-essay" data-q="' + q.id + '" data-sec="' + sec + '"' + (locked ? ' disabled' : '') + ' placeholder="اكتب إجابتك هنا">' + esc(given || '') + '</textarea></div>';
+}
+
+function bindQuiz(){
+  $$('#quizWrap .qz-opt[data-q]').forEach(b => b.addEventListener('click', () => {
+    if (b.disabled) return;
+    const sec = b.dataset.sec;
+    QZ.answers[sec][b.dataset.q] = b.dataset.v;
+    b.parentNode.querySelectorAll('.qz-opt[data-q="' + b.dataset.q + '"]').forEach(x => x.classList.remove('is-on'));
+    b.classList.add('is-on');
+  }));
+  $$('#quizWrap .qz-inp[data-q], #quizWrap .qz-essay[data-q]').forEach(el => el.addEventListener('input', () => {
+    QZ.answers[el.dataset.sec][el.dataset.q] = el.value;
+  }));
+  $$('#quizWrap [data-submit]').forEach(b => b.addEventListener('click', () => submitQuiz(b)));
+}
+
+async function submitQuiz(btn){
+  const sec = btn.dataset.submit;
+  btn.disabled = true; btn.textContent = 'بسلّم…';
+  try {
+    const r = await fetch('/api/my-courses', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + qzToken() },
+      body: JSON.stringify({ action: 'submit', videoId: QZ.videoId, section: sec, kind: sec, answers: QZ.answers[sec] })
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error || 'failed');
+    QZ.done[sec] = { score: d.score, total: d.total, pending: d.pending, answers: QZ.answers[sec] };
+    const card = btn.closest('.qz-card');
+    card.outerHTML = quizCard(QZ_SECTIONS.find(x => x.k === sec));
+    bindQuiz();
+    const res = document.querySelector('[data-sec="' + sec + '"] .qz-result');
+    if (res) res.scrollIntoView({ block: 'center' });
+  } catch (e) {
+    btn.disabled = false; btn.textContent = 'حاول تاني';
+  }
+}
+
 function showLockedLesson(v){
   $$('#playlist .pl-item').forEach(b => b.classList.remove('is-active'));
   SOVideo.destroy();
   renderFiles(null);
+  const qw = $('#quizWrap'); if (qw){ qw.hidden = true; qw.innerHTML = ''; }
   playerEl.innerHTML = '<div class="player-state"><b>' + esc(v.title || 'الحصة دي') + ' محتاجة اشتراك</b>' +
     '<span>الحصة الأولى مفتوحة مجاناً. عشان تتفرج على باقي الحصص، اشترك في الكورس.</span>' +
     '<a class="btn btn-primary" href="checkout.html?id=' + encodeURIComponent(courseId) + '">اشترك في الكورس</a></div>';
