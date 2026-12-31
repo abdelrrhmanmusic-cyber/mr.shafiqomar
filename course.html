@@ -1067,7 +1067,8 @@ function renderFiles(v){
   if (!v) return;
   box.innerHTML = FILE_TILES.map(t => {
     if (t.solve){
-      const n = FILE_COUNTS ? (FILE_COUNTS[t.solve] || 0) : null;
+      const raw = FILE_COUNTS ? FILE_COUNTS[t.solve] : null;
+      const n = (raw === null || raw === undefined) ? null : raw;
       if (n === null){
         const href0 = 'course.html?id=' + encodeURIComponent(courseId) + '&solve=' + t.solve + '&v=' + encodeURIComponent(v.id);
         return '<a class="lf-tile is-on" href="' + href0 + '"><span class="lf-ico">' + t.ico + '</span><span>' + t.t + '</span></a>';
