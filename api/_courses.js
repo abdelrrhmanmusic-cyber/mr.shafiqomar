@@ -104,10 +104,28 @@ async function saveCourse(c) {
   return getCourse(c.id);
 }
 
+function parseFiles(raw) {
+  try {
+    const o = raw ? JSON.parse(raw) : {};
+    return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+  } catch (e) { return {}; }
+}
+
 async function listVideos(courseId) {
   await ensure();
   const rows = await store.d1('SELECT * FROM videos WHERE course_id = ? ORDER BY sort ASC, created_at ASC', [courseId]);
-  return rows.map(r => ({ id: r.id, courseId: r.course_id, title: r.title || '', url: r.url, provider: r.provider || '', createdAt: r.created_at }));
+  return rows.map(r => ({ id: r.id, courseId: r.course_id, title: r.title || '', url: r.url, provider: r.provider || '', createdAt: r.created_at, files: parseFiles(r.files) }));
+}
+
+async function addVideoFile(id, kind, url, name) {
+  await ensure();
+  const rows = await store.d1('SELECT files FROM videos WHERE id = ?', [id]);
+  if (!rows.length) return null;
+  const files = parseFiles(rows[0].files);
+  if (url) files[kind] = { url: url, name: name || '' };
+  else delete files[kind];
+  await store.d1('UPDATE videos SET files = ? WHERE id = ?', [JSON.stringify(files), id]);
+  return files;
 }
 
 async function addVideo(v) {
@@ -124,4 +142,4 @@ async function deleteVideo(id) {
   await store.d1('DELETE FROM videos WHERE id = ?', [id]);
 }
 
-module.exports = { ensure, listCourses, getCourse, saveCourse, listVideos, addVideo, deleteVideo };
+module.exports = { ensure, listCourses, getCourse, saveCourse, listVideos, addVideo, deleteVideo, addVideoFile };
