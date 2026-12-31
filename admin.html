@@ -1450,7 +1450,7 @@ $('#delYes').addEventListener('click', async () => {
   const next = row.nextElementSibling, parent = row.parentNode;
   row.remove();
   if (only) list.innerHTML = '<div class="lv-empty">مفيش فيديوهات في الكورس ده لسه.</div>';
-  else lvBumpVideoCount(-1, id);
+  lvBumpVideoCount(-1, id);
   try {
     await apiJson('/api/admin-videos?id=' + encodeURIComponent(id), { method:'DELETE' });
     toast('تم حذف الفيديو');
