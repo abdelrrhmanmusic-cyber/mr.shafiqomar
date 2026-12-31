@@ -1368,12 +1368,12 @@ function solveQHtml(q, i, locked){
   const dis = locked ? ' disabled' : '';
   if (q.kind === 'mcq'){
     return '<div class="solve-q">' + num + (q.choices || []).map((c, ci) =>
-      '<button class="qz-opt' + (String(given) === String(c) ? ' is-on' : '') + '" type="button" data-q="' + q.id + '" data-v="' + esc(c) + '"' + dis + '>' + QLTR(ci) + esc(c) + '</button>'
+      '<button class="qz-opt' + (String(given) === String(ci) ? ' is-on' : '') + '" type="button" data-q="' + q.id + '" data-v="' + ci + '"' + dis + '>' + QLTR(ci) + esc(c) + '</button>'
     ).join('') + '</div>';
   }
   if (q.kind === 'tf'){
     return '<div class="solve-q">' + num + '<div class="qz-tf">' +
-      ['صح', 'خطأ'].map(v => '<button class="qz-opt' + (String(given) === v ? ' is-on' : '') + '" type="button" data-q="' + q.id + '" data-v="' + v + '"' + dis + '>' + v + '</button>').join('') +
+      ['true', 'false'].map(v => '<button class="qz-opt' + (String(given) === v ? ' is-on' : '') + '" type="button" data-q="' + q.id + '" data-v="' + v + '"' + dis + '>' + (v === 'true' ? 'صح' : 'غلط') + '</button>').join('') +
       '</div></div>';
   }
   if (q.kind === 'fill'){
