@@ -704,6 +704,12 @@ html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="s
   .course-foot .btn{width:100%}
   .playlist{max-height:none}
 }
+
+  /* ==== إحساس الضغط + منع وميض اللمس ==== */
+  html,body,button,a,input,select,textarea,label,[role="button"]{-webkit-tap-highlight-color:transparent}
+  button,.btn,[role="button"]{transition:transform .1s ease}
+  button:not(:disabled):active,.btn:active,[role="button"]:active{transform:scale(.96)}
+  .card:active,[class*="-card"]:active,[class*="card "]:active,.acc-row:active,.lv-course:active,.search-item:active,.lv-vid:active{transform:scale(.985)}
 </style>
 </head>
 <body>
