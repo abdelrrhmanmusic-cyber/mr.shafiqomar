@@ -12,6 +12,9 @@
 <style>
 .lv-vacts{display:flex;gap:6px;flex-shrink:0}
 .lv-vacts .adm-btn{height:34px;padding:0 12px;font-size:12.5px}
+.lv-enc{display:inline-block;margin-inline-start:8px;font-size:11px;font-weight:700;color:var(--accent);background:rgba(14,124,90,.10);border-radius:99px;padding:3px 9px;vertical-align:middle}
+.lv-enc::after{content:"";display:inline-block;width:6px;height:6px;margin-inline-start:5px;border-radius:99px;background:currentColor;opacity:.55;animation:lvPulse 1.2s ease-in-out infinite}
+@keyframes lvPulse{0%,100%{opacity:.25}50%{opacity:.9}}
 </style>
 </head>
 <body>
@@ -242,10 +245,12 @@ function renderVideos(list){
   }
   $('#cVidList').innerHTML = list.map(v => {
     const sumGot = v.files && v.files.summary;
+    const enc = v.files && v.files.encode;
+    const encPending = !!(enc && enc.state === 'pending');
     return `
     <div class="lv-vid">
       <div class="lv-vtop">
-        <div class="lv-vmain"><b>${esc(v.title || 'فيديو')}</b></div>
+        <div class="lv-vmain"><b>${esc(v.title || 'فيديو')}</b>${encPending ? '<span class="lv-enc">بيتجهّز…</span>' : ''}</div>
         <div class="lv-vacts">
           <button class="adm-btn lv-v-edit" type="button" data-edit="${v.id}">تعديل</button>
           <button class="adm-btn lv-vid-del" type="button" data-del="${v.id}">حذف</button>
@@ -370,8 +375,10 @@ async function vidUpload(list){
 
     status.textContent = 'خلص الرفع، بسجّل الفيديو…';
     const defTitle = withDir ? rootName : files[0].name;
+    const isPlaylist = /\.(m3u8|mpd)(\?|#|$)/i.test(playRel);
+    const needEncode = !isPlaylist && files.length === 1;
     await apiJson('/api/admin-videos', { method:'POST', body:{
-      courseId: CID, title: $('#vidName').value.trim() || defTitle, url: urls[playRel]
+      courseId: CID, title: $('#vidName').value.trim() || defTitle, url: urls[playRel], encode: needEncode
     }});
     toast(files.length > 1 ? 'تم رفع ' + files.length + ' ملف وإضافة الفيديو' : 'تم رفع الفيديو وإضافته');
     bar.style.width = '100%';
