@@ -1160,11 +1160,8 @@ async function loadQuiz(v){
     ));
     res.forEach((d, i) => {
       if (d && Array.isArray(d.questions)) FILE_COUNTS[QZ_SECTIONS[i].k] = d.questions.length;
-      else if (FILE_COUNTS[QZ_SECTIONS[i].k] === null) FILE_COUNTS[QZ_SECTIONS[i].k] = 0;
     });
-  } catch (e) {
-    FILE_COUNTS = { homework: 0, exam: 0 };
-  }
+  } catch (e) {}
   cacheSet('so-counts-' + v.id, FILE_COUNTS);
   if (VIDEOS[current] && VIDEOS[current].id === v.id) renderFiles(v);
 }
