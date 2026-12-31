@@ -5,28 +5,28 @@ set -uo pipefail
 
 SITE="${SITE:-https://mrshafiqomar.vercel.app}"
 API="$SITE/api"
-PW="${ADMIN_PASSWORD:-}"
+KEY="${ENCODE_KEY:-}"
 
-if [ -z "$PW" ]; then
-  echo "ADMIN_PASSWORD is missing"
+if [ -z "$KEY" ]; then
+  echo "ENCODE_KEY is missing"
   exit 1
 fi
 
-TOKEN=$(curl -sS -X POST "$API/admin-login" -H 'Content-Type: application/json' \
-  --data "$(jq -nc --arg p "$PW" '{password:$p}')" | jq -r '.token // empty')
-
-if [ -z "$TOKEN" ]; then
-  echo "admin login failed"
-  exit 1
-fi
-
-AUTH="Authorization: Bearer $TOKEN"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
-COURSES="$WORK/courses.txt"
-curl -sS "$API/courses" | jq -r '.courses[]? | .id' > "$COURSES" || true
-echo "courses: $(wc -l < "$COURSES")"
+QUEUE="$WORK/queue.json"
+code=$(curl -sS -o "$QUEUE" -w '%{http_code}' -H "x-encode-key: $KEY" "$API/admin-videos?encode=queue")
+if [ "$code" != "200" ]; then
+  echo "queue request failed ($code): $(head -c 200 "$QUEUE")"
+  exit 1
+fi
+
+count=$(jq -r '.pending | length' "$QUEUE")
+echo "pending videos: $count"
+if [ "$count" = "0" ]; then
+  exit 0
+fi
 
 encode_one() {
   local cid="$1" vid="$2" title="$3" url="$4"
@@ -105,7 +105,7 @@ encode_one() {
     paths_json=$(printf '%s\n' "${chunk[@]}" | jq -R . | jq -s 'map("hls/" + .)')
     resp=$(jq -nc --arg cid "$cid" --arg batch "$batch" --argjson paths "$paths_json" \
       '{courseId:$cid,batch:$batch,paths:$paths}' \
-      | curl -sS -X POST "$API/admin-videos?action=sign-batch" -H "$AUTH" \
+      | curl -sS -X POST "$API/admin-videos?action=sign-batch" -H "x-encode-key: $KEY" \
           -H 'Content-Type: application/json' --data @-)
     if ! printf '%s' "$resp" | jq -e '.items | length > 0' > /dev/null 2>&1; then
       echo "sign failed: $(printf '%s' "$resp" | head -c 300)"
@@ -129,8 +129,8 @@ encode_one() {
     return 1
   fi
 
-  if ! jq -nc --arg id "$vid" --arg t "$title" --arg u "$master_url" '{id:$id,title:$t,url:$u}' \
-      | curl -sS -X POST "$API/admin-videos?action=update-video" -H "$AUTH" \
+  if ! jq -nc --arg id "$vid" --arg u "$master_url" '{id:$id,url:$u}' \
+      | curl -sS -X POST "$API/admin-videos?action=encode-done" -H "x-encode-key: $KEY" \
           -H 'Content-Type: application/json' --data @- | jq -e '.ok == true' > /dev/null; then
     echo "update video failed"
     return 1
@@ -144,19 +144,15 @@ encode_one() {
 found=0
 failed=0
 
-while read -r cid; do
-  [ -z "$cid" ] && continue
-  vids=$(curl -sS "$API/admin-videos?course=$cid" -H "$AUTH")
-  printf '%s' "$vids" | jq -r '.videos[]? | select((.files.encode.state // "") == "pending") | [.id, .title, .url] | @tsv' > "$WORK/pending.tsv"
-  while IFS=$'\t' read -r vid title url; do
-    [ -z "${vid:-}" ] && continue
-    found=$((found + 1))
-    if ! encode_one "$cid" "$vid" "$title" "$url"; then
-      echo "!!! failed $vid"
-      failed=$((failed + 1))
-    fi
-  done < "$WORK/pending.tsv"
-done < "$COURSES"
+jq -r '.pending[] | [.courseId, .id, (.title // ""), .url] | @tsv' "$QUEUE" > "$WORK/pending.tsv"
+while IFS=$'\t' read -r cid vid title url; do
+  [ -z "${vid:-}" ] && continue
+  found=$((found + 1))
+  if ! encode_one "$cid" "$vid" "$title" "$url"; then
+    echo "!!! failed $vid"
+    failed=$((failed + 1))
+  fi
+done < "$WORK/pending.tsv"
 
-echo "pending found: $found, failed: $failed"
+echo "processed: $found, failed: $failed"
 exit 0
