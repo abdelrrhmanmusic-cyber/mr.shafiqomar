@@ -896,3 +896,10 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
 .bq-add{margin-top:16px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
 .bq-add svg{width:16px;height:16px}
 .q-opt .q-ltr{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--chip);color:var(--text-2);display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;line-height:1.05}
+
+/* ===== صف الكورس = قابلة للضغط ===== */
+.lv-courses .lv-course{cursor:pointer}
+.lv-courses .lv-course:active{transform:scale(.995)}
+.lv-course .lv-chev{width:18px;height:18px;color:var(--muted);flex:0 0 auto}
+.lv-cbtn{display:flex;align-items:center;gap:6px}
+@media (max-width:980px){.lv-grid{grid-template-columns:1fr}}

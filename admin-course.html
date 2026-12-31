@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>صفحة الكورس | مستر شفيق عمر</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<header class="adm-top">
+  <div class="adm-top-in">
+    <a class="adm-back" href="admin.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>
+      رجوع للكورسات
+    </a>
+    <button class="theme-switch" id="themeToggle" type="button" aria-label="تبديل الوضع الليلي" role="switch" aria-checked="false">
+      <span class="ts-knob">
+        <svg class="ts-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="ts-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </span>
+    </button>
+  </div>
+</header>
+
+<main class="adm-main">
+  <section id="cBody">
+    <div class="adm-head">
+      <div class="adm-title">
+        <h1 id="cTitle">كورس</h1>
+        <span class="adm-count" id="cGrade">—</span>
+      </div>
+    </div>
+
+    <form id="cForm" class="lv-editor" novalidate>
+      <h3>بيانات الكورس</h3>
+      <label class="adm-field">اسم الكورس<input class="inp" id="fTitle" required></label>
+      <label class="adm-field">المادة<input class="inp" id="fSubject" value="اللغة العربية"></label>
+      <label class="adm-field">الترم
+        <select class="inp" id="fTerm">
+          <option>الترم الأول</option>
+          <option>الترم الثاني</option>
+          <option>مراجعة</option>
+        </select>
+      </label>
+      <div class="lv-two">
+        <label class="adm-field">السعر<input class="inp" id="fPrice" type="number" min="0" inputmode="numeric" value="0"></label>
+        <label class="adm-field">قبل الخصم<input class="inp" id="fOld" type="number" min="0" inputmode="numeric" value="0"></label>
+      </div>
+      <div class="lv-actions">
+        <button class="btn btn-primary" type="submit" id="cSave">حفظ التعديلات</button>
+      </div>
+    </form>
+
+    <div class="lv-videos" id="cVideos" hidden>
+      <h3>محتوى الكورس</h3>
+      <div id="cVidList"></div>
+      <button class="btn btn-primary lv-addvid" id="cVidAdd" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        إضافة فيديو
+      </button>
+    </div>
+  </section>
+</main>
+
+<div class="pw-modal" id="vidModal" hidden>
+  <div class="pw-card" role="dialog" aria-modal="true" aria-labelledby="vidTitle">
+    <h3 id="vidTitle">إضافة فيديو</h3>
+    <label class="adm-field">اسم الفيديو<input class="inp" id="vidName" placeholder="مثال: الحصة الأولى — المبتدأ والخبر"></label>
+    <div class="vid-upload">
+      <button class="btn btn-primary" type="button" id="vidPick">رفع فولدر الفيديو</button>
+      <input id="vidFolder" type="file" webkitdirectory directory multiple hidden>
+      <input id="attFile" type="file" hidden>
+      <div class="lv-upstatus" id="vidStatus" hidden></div>
+      <div class="lv-progress" id="vidBarWrap" hidden><div class="lv-progress-fill" id="vidBar"></div></div>
+    </div>
+    <div class="pw-actions">
+      <button class="adm-btn" type="button" id="vidClose">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div class="pw-modal" id="delModal" hidden>
+  <div class="pw-card" role="dialog" aria-modal="true" aria-labelledby="delTitle">
+    <h3 id="delTitle">هل تريد حذف الفيديو؟</h3>
+    <p class="pw-hint" id="delName"></p>
+    <div class="pw-actions">
+      <button class="btn btn-danger" type="button" id="delYes">نعم</button>
+      <button class="adm-btn" type="button" id="delNo">لا</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script>
+const API_BASE = (window.SO_CONFIG && window.SO_CONFIG.apiBase) || '';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const KEY = 'so-admin-token';
+const P = new URLSearchParams(location.search);
+let CID = P.get('course') || '';
+const GRADE = P.get('grade') || 'g4';
+const GRADE_NAMES = {
+  g1:'الأول الابتدائي', g2:'الثاني الابتدائي', g3:'الثالث الابتدائي', g4:'الرابع الابتدائي', g5:'الخامس الابتدائي', g6:'السادس الابتدائي',
+  p1:'أولى إعدادي عام', p2:'تانية إعدادي عام', p3:'تالتة إعدادي عام',
+  a1:'أولى إعدادي أزهر', a2:'تانية إعدادي أزهر', a3:'تالتة إعدادي أزهر'
+};
+let COURSE = null, ATT_VID = null, ATT_KIND = null, ATT_BTN = null;
+let DEL_ID = null, DEL_ROW = null, DEL_MODE = null, toastT;
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('is-on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('is-on'), 3200); }
+function gradeLabel(id){ return GRADE_NAMES[id] || id; }
+
+async function apiJson(path, opts){
+  const o = opts || {};
+  const r = await fetch(API_BASE + path, {
+    method: o.method || 'GET',
+    headers: { 'Content-Type':'application/json', Authorization: 'Bearer ' + (sessionStorage.getItem(KEY) || '') },
+    body: o.body ? JSON.stringify(o.body) : undefined
+  });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401){ sessionStorage.removeItem(KEY); throw new Error('unauthorized'); }
+  if (!r.ok || (d && d.error)) throw new Error((d && d.error) || 'request_failed');
+  return d;
+}
+
+/* ===== تحميل الكورس ===== */
+async function boot(){
+  $('#cGrade').textContent = gradeLabel(GRADE);
+  if (!sessionStorage.getItem(KEY)){
+    $('#cBody').innerHTML = '<div class="lv-empty">لازم تدخل لوحة التحكم الأول.</div>';
+    return;
+  }
+  if (!CID){
+    $('#cTitle').textContent = 'كورس جديد';
+    $('#cSave').textContent = 'إنشاء الكورس';
+    $('#cVideos').hidden = true;
+    return;
+  }
+  await loadCourse();
+}
+
+async function loadCourse(){
+  $('#cTitle').textContent = 'بجيب الكورس…';
+  try {
+    const d = await apiJson('/api/admin-courses');
+    COURSE = (d.courses || []).find(c => c.id === CID);
+    if (!COURSE){ $('#cTitle').textContent = 'مش لاقي الكورس'; return; }
+    $('#cTitle').textContent = COURSE.title;
+    $('#cGrade').textContent = gradeLabel(COURSE.grade);
+    $('#fTitle').value = COURSE.title || '';
+    $('#fSubject').value = COURSE.subject || 'اللغة العربية';
+    $('#fTerm').value = COURSE.term || 'الترم الأول';
+    $('#fPrice').value = COURSE.price || 0;
+    $('#fOld').value = COURSE.oldPrice || 0;
+    $('#cSave').textContent = 'حفظ التعديلات';
+    $('#cVideos').hidden = false;
+    loadVideos();
+  } catch (e) {
+    if (e.message === 'unauthorized'){ $('#cTitle').textContent = 'انتهت الجلسة'; return; }
+    $('#cTitle').textContent = 'مش قادر أجيب الكورس';
+  }
+}
+
+/* ===== حفظ بيانات الكورس ===== */
+$('#cForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const title = $('#fTitle').value.trim();
+  if (title.length < 2){ toast('اكتب اسم الكورس'); return; }
+  const body = {
+    id: CID || undefined,
+    grade: COURSE ? COURSE.grade : GRADE,
+    title: title,
+    subject: $('#fSubject').value.trim() || 'اللغة العربية',
+    term: $('#fTerm').value,
+    price: $('#fPrice').value,
+    oldPrice: $('#fOld').value
+  };
+  const btn = $('#cSave'); btn.disabled = true;
+  try {
+    const d = await apiJson('/api/admin-courses', { method:'POST', body: body });
+    if (!CID && d.course){
+      CID = d.course.id; COURSE = d.course;
+      history.replaceState(null, '', 'admin-course.html?course=' + encodeURIComponent(CID) + '&grade=' + encodeURIComponent(GRADE));
+      $('#cTitle').textContent = COURSE.title;
+      $('#cSave').textContent = 'حفظ التعديلات';
+      $('#cVideos').hidden = false;
+      toast('تم إنشاء الكورس');
+      loadVideos();
+    } else {
+      if (d.course) COURSE = d.course;
+      $('#cTitle').textContent = title;
+      toast('تم حفظ التعديلات');
+    }
+  } catch (e) {
+    if (e.message !== 'unauthorized') toast('مش قادر أحفظ الكورس');
+  }
+  btn.disabled = false;
+});
+
+/* ===== الفيديوهات ===== */
+async function loadVideos(){
+  $('#cVidList').innerHTML = '<div class="lv-empty">بجيب الفيديوهات…</div>';
+  try {
+    const d = await apiJson('/api/admin-videos?course=' + encodeURIComponent(CID));
+    renderVideos(d.videos || []);
+  } catch (e) {
+    if (e.message !== 'unauthorized') $('#cVidList').innerHTML = '<div class="lv-empty">مش قادر أجيب الفيديوهات</div>';
+  }
+}
+function renderVideos(list){
+  if (!list.length){
+    $('#cVidList').innerHTML = '<div class="lv-empty">مفيش فيديوهات في الكورس ده لسه.</div>';
+    return;
+  }
+  $('#cVidList').innerHTML = list.map(v => {
+    const sumGot = v.files && v.files.summary;
+    return `
+    <div class="lv-vid">
+      <div class="lv-vtop">
+        <div class="lv-vmain"><b>${esc(v.title || 'فيديو')}</b><small>${esc(v.url)}</small></div>
+        <button class="adm-btn lv-vid-del" type="button" data-del="${v.id}">حذف</button>
+      </div>
+      <div class="lv-tiles">
+        <a class="lv-tile" href="admin-homework.html?vid=${encodeURIComponent(v.id)}&amp;course=${encodeURIComponent(CID)}&amp;name=${encodeURIComponent(v.title || '')}">
+          <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          <b>أضف واجب</b>
+        </a>
+        <a class="lv-tile" href="admin-exam.html?vid=${encodeURIComponent(v.id)}&amp;course=${encodeURIComponent(CID)}&amp;name=${encodeURIComponent(v.title || '')}">
+          <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Z"/><path d="M9.6 9h4.8M9.6 13h4.8M9.6 17h3"/></svg>
+          <b>أضف امتحان</b>
+        </a>
+        <button class="lv-tile ${sumGot ? 'is-on' : 'is-off'}" type="button" data-att="summary" data-vid="${v.id}">
+          <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v10"/><path d="m8 10 4 4 4-4"/><path d="M5 20.5h14"/></svg>
+          <b>رفع ملف الملخص</b>
+          <small>${esc(sumGot && sumGot.name ? sumGot.name : 'PDF')}</small>
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+  $$('#cVidList [data-del]').forEach(b => b.addEventListener('click', () => askDeleteVideo(b)));
+  $$('#cVidList [data-att]').forEach(b => b.addEventListener('click', () => pickLessonFile(b.dataset.vid, b.dataset.att)));
+}
+
+/* ===== إضافة فيديو ===== */
+function vidOpen(){
+  if (!CID){ toast('احفظ الكورس الأول'); return; }
+  $('#vidTitle').textContent = 'إضافة فيديو';
+  $('#vidName').value = '';
+  $('#vidStatus').hidden = true; $('#vidStatus').textContent = '';
+  $('#vidBarWrap').hidden = true; $('#vidBar').style.width = '0%';
+  $('#vidPick').disabled = false;
+  $('#vidModal').hidden = false;
+  $('#vidName').focus();
+}
+function vidClose(){ $('#vidModal').hidden = true; }
+$('#cVidAdd').addEventListener('click', vidOpen);
+$('#vidClose').addEventListener('click', vidClose);
+$('#vidModal').addEventListener('click', e => { if (e.target === $('#vidModal')) vidClose(); });
+$('#vidPick').addEventListener('click', () => { $('#vidFolder').click(); });
+$('#vidFolder').addEventListener('change', ev => { vidUpload(ev.target.files); ev.target.value = ''; });
+
+async function vidUpload(list){
+  const files = Array.from(list || []);
+  if (!files.length) return;
+  if (!CID){ toast('احفظ الكورس الأول'); return; }
+  const status = $('#vidStatus'), bar = $('#vidBar'), wrap = $('#vidBarWrap');
+  const pick = $('#vidPick');
+  status.hidden = false; wrap.hidden = false; bar.style.width = '0%';
+  pick.disabled = true;
+
+  const withDir = files.some(f => f.webkitRelativePath);
+  const rootName = withDir ? files[0].webkitRelativePath.split('/')[0] : '';
+  const rels = files.map(f => withDir ? f.webkitRelativePath.slice(rootName.length + 1) : f.name);
+  const batch = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const total = files.reduce((a, f) => a + f.size, 0) || 1;
+  const urls = {};
+  let done = 0;
+
+  try {
+    for (let i = 0; i < files.length; i++){
+      const f = files[i], rel = rels[i];
+      status.textContent = 'برفع ' + (i + 1) + '/' + files.length + ' — ' + rel;
+      const sig = await apiJson('/api/admin-videos?action=sign', { method:'POST', body:{
+        courseId: CID, batch, relPath: rel, contentType: f.type || 'application/octet-stream'
+      }});
+      await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('PUT', sig.uploadUrl);
+        xhr.setRequestHeader('Content-Type', f.type || 'application/octet-stream');
+        xhr.upload.onprogress = e => {
+          if (e.lengthComputable) bar.style.width = Math.min(100, Math.round((done + e.loaded) / total * 100)) + '%';
+        };
+        xhr.onload = () => (xhr.status >= 200 && xhr.status < 300) ? resolve() : reject(new Error('upload_' + xhr.status));
+        xhr.onerror = () => reject(new Error('upload_network'));
+        xhr.send(f);
+      });
+      done += f.size;
+      urls[rel] = sig.publicUrl;
+    }
+
+    const playRel = rels.find(r => /(^|\/)master\.m3u8$/i.test(r))
+      || rels.find(r => /\.m3u8$/i.test(r) && r.indexOf('/') === -1)
+      || rels.find(r => /\.m3u8$/i.test(r))
+      || rels.find(r => /\.mpd$/i.test(r))
+      || rels[0];
+
+    status.textContent = 'خلص الرفع، بسجّل الفيديو…';
+    const defTitle = withDir ? rootName : files[0].name;
+    await apiJson('/api/admin-videos', { method:'POST', body:{
+      courseId: CID, title: $('#vidName').value.trim() || defTitle, url: urls[playRel]
+    }});
+    toast(files.length > 1 ? 'تم رفع ' + files.length + ' ملف وإضافة الفيديو' : 'تم رفع الفيديو وإضافته');
+    bar.style.width = '100%';
+    status.textContent = 'تم ✓';
+    loadVideos();
+    setTimeout(() => { vidClose(); }, 900);
+  } catch (e) {
+    status.textContent = (e.message === 'storage_not_configured')
+      ? 'الرفع مش متاح دلوقتي — كلّم الدعم'
+      : 'مش قادر أرفع (' + e.message + ')';
+    pick.disabled = false;
+  }
+}
+
+/* ===== ملف الملخص ===== */
+function pickLessonFile(vid, kind){
+  ATT_VID = vid; ATT_KIND = kind;
+  ATT_BTN = document.querySelector('.lv-tile[data-vid="' + vid + '"][data-att="' + kind + '"]');
+  const inp = $('#attFile');
+  inp.value = '';
+  inp.click();
+}
+async function uploadLessonFile(file){
+  if (!file || !ATT_VID || !ATT_KIND) return;
+  const btn = ATT_BTN, vid = ATT_VID, kind = ATT_KIND;
+  const small = btn ? btn.querySelector('small') : null;
+  const oldTxt = small ? small.textContent : '';
+  if (btn){ btn.classList.remove('is-off'); if (small) small.textContent = 'برفع…'; }
+  try {
+    const rel = 'files/' + kind + '/' + file.name;
+    const sig = await apiJson('/api/admin-videos?action=sign', { method:'POST', body:{
+      courseId: CID, batch: 'lesson-' + vid, relPath: rel, contentType: file.type || 'application/octet-stream'
+    }});
+    await new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('PUT', sig.uploadUrl);
+      xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+      xhr.onload = () => (xhr.status >= 200 && xhr.status < 300) ? resolve() : reject(new Error('upload_' + xhr.status));
+      xhr.onerror = () => reject(new Error('upload_network'));
+      xhr.send(file);
+    });
+    await apiJson('/api/admin-videos?action=attach', { method:'POST', body:{ videoId: vid, kind: kind, url: sig.publicUrl, name: file.name } });
+    toast('تم رفع الملف');
+    if (btn){ btn.classList.remove('is-off'); btn.classList.add('is-on'); if (small) small.textContent = file.name; }
+  } catch (e) {
+    if (e.message === 'unauthorized') return;
+    toast('مش قادر أرفع الملف');
+    if (small) small.textContent = oldTxt;
+    if (btn && !oldTxt) btn.classList.add('is-off');
+  }
+}
+$('#attFile').addEventListener('change', ev => { uploadLessonFile(ev.target.files[0]); ev.target.value = ''; });
+
+/* ===== حذف فيديو ===== */
+function askDeleteVideo(btn){
+  const row = btn.closest('.lv-vid');
+  if (!row) return;
+  DEL_MODE = 'video';
+  DEL_ID = btn.dataset.del; DEL_ROW = row;
+  $('#delTitle').textContent = 'هل تريد حذف الفيديو؟';
+  $('#delName').textContent = (row.querySelector('b') || {}).textContent || '';
+  $('#delModal').hidden = false;
+  $('#delYes').focus();
+}
+function closeDel(){ $('#delModal').hidden = true; DEL_ID = null; DEL_ROW = null; DEL_MODE = null; }
+$('#delNo').addEventListener('click', closeDel);
+$('#delModal').addEventListener('click', e => { if (e.target === $('#delModal')) closeDel(); });
+$('#delYes').addEventListener('click', async () => {
+  const id = DEL_ID, row = DEL_ROW;
+  closeDel();
+  if (!id || !row) return;
+  const parent = row.parentNode, next = row.nextElementSibling;
+  row.remove();
+  try {
+    await apiJson('/api/admin-videos?id=' + encodeURIComponent(id), { method:'DELETE' });
+    toast('تم حذف الفيديو');
+  } catch (e) {
+    if (e.message === 'unauthorized') return;
+    toast('مش قادر أحذف الفيديو');
+    if (next && next.parentNode) parent.insertBefore(row, next); else parent.appendChild(row);
+  }
+});
+
+/* الثيم */
+const root = document.documentElement;
+function applyTheme(t){
+  root.setAttribute('data-theme', t);
+  try { localStorage.setItem('so-theme', t); } catch (e) {}
+  const sw = $('#themeToggle'); if (sw) sw.setAttribute('aria-checked', t === 'dark' ? 'true' : 'false');
+}
+let savedTheme = 'light';
+try { savedTheme = localStorage.getItem('so-theme') || 'light'; } catch (e) {}
+applyTheme(savedTheme);
+$('#themeToggle').addEventListener('click', () => applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+
+boot();
+</script>
+<script>
+/* ==== قوائم منسّقة بدل قوائم المتصفح ==== */
+(function(){
+  var CHEV = '<svg class="so-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+  function build(sel){
+    if (sel.dataset.soSel) return;
+    sel.dataset.soSel = '1';
+    var wrap = document.createElement('div');
+    wrap.className = 'so-sel';
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.appendChild(sel);
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'so-sel-btn';
+    btn.innerHTML = '<span class="so-sel-label"></span>' + CHEV;
+    var panel = document.createElement('div');
+    panel.className = 'so-sel-panel'; panel.hidden = true;
+    wrap.appendChild(btn); wrap.appendChild(panel);
+    var label = btn.querySelector('.so-sel-label');
+    function syncLabel(){
+      var o = sel.options[sel.selectedIndex];
+      label.textContent = o ? o.textContent : '';
+      btn.setAttribute('aria-disabled', sel.disabled ? 'true' : 'false');
+    }
+    function renderPanel(){
+      panel.innerHTML = '';
+      Array.prototype.forEach.call(sel.options, function(o, i){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'so-sel-opt' + (i === sel.selectedIndex ? ' is-on' : '');
+        b.textContent = o.textContent;
+        b.addEventListener('click', function(){
+          sel.selectedIndex = i;
+          syncLabel();
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          close();
+        });
+        panel.appendChild(b);
+      });
+    }
+    function open(){
+      if (sel.disabled) return;
+      renderPanel(); panel.hidden = false; wrap.classList.add('is-open');
+      var on = panel.querySelector('.is-on');
+      if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
+    }
+    function close(){ panel.hidden = true; wrap.classList.remove('is-open'); }
+    btn.addEventListener('click', function(){ panel.hidden ? open() : close(); });
+    document.addEventListener('click', function(e){ if (!wrap.contains(e.target)) close(); });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape') close(); });
+    var d = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    Object.defineProperty(sel, 'value', {
+      configurable: true,
+      get: function(){ return d.get.call(sel); },
+      set: function(v){ d.set.call(sel, v); syncLabel(); }
+    });
+    new MutationObserver(function(){
+      syncLabel();
+      if (!panel.hidden) renderPanel();
+    }).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+    sel.addEventListener('change', syncLabel);
+    syncLabel();
+  }
+  function init(){ Array.prototype.forEach.call(document.querySelectorAll('select'), build); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
