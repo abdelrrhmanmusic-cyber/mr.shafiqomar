@@ -726,6 +726,22 @@ body{background:var(--bg)}
 .adm-btn svg{width:16px;height:16px}
 
 .adm-table-wrap{background:var(--surface);border:1px solid var(--line-soft);border-radius:16px;overflow:hidden}
+.acc-filters{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.acc-frow{display:flex;gap:8px;flex-wrap:wrap}
+.acc-chip{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:99px;padding:7px 14px;font:inherit;font-size:12.5px;cursor:pointer}
+.acc-chip:hover{border-color:var(--accent)}
+.acc-chip.is-on{background:var(--accent);color:var(--accent-contrast);border-color:var(--accent);font-weight:700}
+.acc-list{display:flex;flex-direction:column;gap:8px}
+.acc-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:start;background:var(--surface);border:1px solid var(--line-soft);border-radius:12px;padding:12px 14px;font:inherit;color:var(--text);cursor:pointer}
+.acc-row:hover{border-color:var(--line);background:var(--surface-2)}
+.acc-row .acc-name{font-weight:600;font-size:13.5px}
+.acc-row .acc-phone{color:var(--muted);font-size:12.5px;direction:ltr}
+.acc-detail{background:var(--surface);border:1px solid var(--line-soft);border-radius:16px;padding:16px}
+.acc-back{appearance:none;border:0;background:none;color:var(--accent);font:inherit;font-size:13px;cursor:pointer;padding:0 0 10px}
+.acc-detail h3{margin:0 0 12px;font-size:16px;font-family:var(--font-head)}
+.acc-kv{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:13px;margin-bottom:14px}
+.acc-kv dt{color:var(--muted)}
+.acc-kv dd{margin:0}
 .pw-cell{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pw-dots{font-size:12.5px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .pw-dots b{color:var(--text);letter-spacing:2px;font-size:13px}
@@ -868,30 +884,15 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
     </nav>
 
     <div id="tabAccounts">
+    <div class="acc-filters">
+      <div class="acc-frow" id="accStageChips"></div>
+      <div class="acc-frow" id="accGradeChips"></div>
+    </div>
     <div class="adm-search-wrap">
-      <input class="inp" id="accSearch" type="search" placeholder="دوّر بالاسم أو رقم الموبايل أو الصف">
+      <input class="inp" id="accSearch" type="search" placeholder="دوّر بالاسم أو رقم الموبايل">
     </div>
-    <div class="adm-table-wrap" id="admTableWrap">
-      <table id="admTable">
-        <thead>
-          <tr>
-            <th>الاسم</th>
-            <th>المرحلة</th>
-            <th>الصف</th>
-            <th>النوع</th>
-            <th>رقم الموبايل</th>
-            <th>تاريخ التسجيل</th>
-            <th>آخر دخول</th>
-            <th>كلمة السر</th>
-          </tr>
-        </thead>
-        <tbody id="admBody"></tbody>
-      </table>
-      <div class="adm-empty" id="admEmpty" hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v13H4z"/><path d="M4 7l2-3h12l2 3"/><path d="M9 12h6"/></svg>
-        <div>مفيش حسابات مسجلة لسه.</div>
-      </div>
-    </div>
+    <div class="acc-list" id="accList"></div>
+    <div class="acc-detail" id="accDetail" hidden></div>
     <p class="adm-note" id="admNote"></p>
     </div><!-- /tabAccounts -->
 
@@ -1011,9 +1012,9 @@ async function loadAccounts(){
     if (r.status === 401){ sessionStorage.removeItem(KEY); return showLogin(); }
     if (d && d.error === 'not_configured'){
       $('#admCount').textContent = '—';
-      $('#admBody').innerHTML = '';
-      $('#admEmpty').hidden = false;
-      $('#admEmpty').innerHTML = '<div>الحسابات لسه مش متظبطة على السيرفر (قاعدة البيانات).</div>';
+      $('#accList').hidden = false;
+      $('#accList').innerHTML = '<div class="adm-empty"><div>الحسابات لسه مش متظبطة على السيرفر (قاعدة البيانات).</div></div>';
+      $('#accDetail').hidden = true;
       $('#admNote').textContent = 'لازم تتظبط متغيرات Cloudflare D1 على Vercel.';
       return;
     }
@@ -1025,28 +1026,79 @@ async function loadAccounts(){
   }
 }
 
+let ACC_STAGE = '';
+let ACC_GRADE = '';
+
+const STAGE_GROUPS = [
+  { key: '', label: 'الكل' },
+  { key: 'primary', label: 'ابتدائي' },
+  { key: 'prep', label: 'إعدادي' }
+];
+const GRADE_BY_STAGE = {
+  primary: ['g1','g2','g3','g4','g5','g6'],
+  prep: ['p1','p2','p3','a1','a2','a3']
+};
+function stageOf(grade){
+  if (/^g/.test(grade)) return 'primary';
+  return /^a/.test(grade) ? 'prep_azhar' : 'prep';
+}
+function paintFilters(){
+  $('#accStageChips').innerHTML = STAGE_GROUPS.map(g =>
+    '<button type="button" class="acc-chip' + (ACC_STAGE === g.key ? ' is-on' : '') + '" data-stage="' + g.key + '">' + g.label + '</button>'
+  ).join('');
+  $$('#accStageChips .acc-chip').forEach(b => b.addEventListener('click', () => {
+    ACC_STAGE = b.dataset.stage; ACC_GRADE = ''; paintFilters(); paintAccounts();
+  }));
+
+  const grades = ACC_STAGE ? (GRADE_BY_STAGE[ACC_STAGE] || []) : [];
+  if (!grades.length){ $('#accGradeChips').innerHTML = ''; return; }
+  $('#accGradeChips').innerHTML =
+    '<button type="button" class="acc-chip' + (ACC_GRADE === '' ? ' is-on' : '') + '" data-grade="">كل الصفوف</button>' +
+    grades.map(g => '<button type="button" class="acc-chip' + (ACC_GRADE === g ? ' is-on' : '') + '" data-grade="' + g + '">' + esc(GRADE_NAMES[g] || g) + '</button>').join('');
+  $$('#accGradeChips .acc-chip').forEach(b => b.addEventListener('click', () => {
+    ACC_GRADE = b.dataset.grade; paintFilters(); paintAccounts();
+  }));
+}
+
 function render(rows, total){
   $('#admCount').textContent = total + ' حساب';
   $('#admNote').textContent = 'آخر تحديث: ' + fmtDate(Date.now());
-  const body = $('#admBody');
+  $('#accDetail').hidden = true;
+  const list = $('#accList');
+  list.hidden = false;
   if (!rows.length){
-    body.innerHTML = '';
-    $('#admEmpty').hidden = false;
+    list.innerHTML = '<div class="adm-empty"><div>مفيش حسابات مطابقة.</div></div>';
     return;
   }
-  $('#admEmpty').hidden = true;
-  body.innerHTML = rows.map(a => `
-    <tr>
-      <td class="name" data-label="الاسم">${esc(a.name)}</td>
-      <td data-label="المرحلة">${esc(STAGE_NAMES[a.stage] || a.stage)}</td>
-      <td data-label="الصف">${esc(GRADE_NAMES[a.grade] || a.grade)}</td>
-      <td data-label="النوع">${a.gender === 'male' ? 'ذكر' : a.gender === 'female' ? 'أنثى' : '—'}</td>
-      <td class="phone" data-label="رقم الموبايل">${esc('+' + (a.phone || ''))}</td>
-      <td data-label="تاريخ التسجيل">${fmtDate(a.created_at)}</td>
-      <td data-label="آخر دخول">${fmtDate(a.last_login)}</td>
-      <td data-label="كلمة السر"><div class="pw-cell"><span class="pw-dots">كلمة السر <b>•••••</b></span><button class="adm-btn pw-open" type="button" data-pw="${a.id}">تغيير كلمة السر</button></div></td>
-    </tr>`).join('');
-  $$('#admBody .pw-open').forEach(b => b.addEventListener('click', () => openPw(b.dataset.pw)));
+  list.innerHTML = rows.map(a => `
+    <button type="button" class="acc-row" data-open="${a.id}">
+      <span class="acc-name">${esc(a.name || 'بدون اسم')}</span>
+      <span class="acc-phone">${esc('+' + (a.phone || ''))}</span>
+    </button>`).join('');
+  $$('#accList .acc-row').forEach(b => b.addEventListener('click', () => openStudent(b.dataset.open)));
+}
+
+function openStudent(id){
+  const a = ACC_ROWS.find(x => x.id === id);
+  if (!a) return;
+  const box = $('#accDetail');
+  $('#accList').hidden = true;
+  box.hidden = false;
+  box.innerHTML = `
+    <button type="button" class="acc-back" id="accBack">← رجوع للحسابات</button>
+    <h3>${esc(a.name || 'بدون اسم')}</h3>
+    <dl class="acc-kv">
+      <dt>رقم الموبايل</dt><dd dir="ltr">${esc('+' + (a.phone || ''))}</dd>
+      <dt>المرحلة</dt><dd>${esc(STAGE_NAMES[a.stage] || a.stage || '—')}</dd>
+      <dt>الصف</dt><dd>${esc(GRADE_NAMES[a.grade] || a.grade || '—')}</dd>
+      <dt>النوع</dt><dd>${a.gender === 'male' ? 'ذكر' : a.gender === 'female' ? 'أنثى' : '—'}</dd>
+      <dt>تاريخ التسجيل</dt><dd>${fmtDate(a.created_at)}</dd>
+      <dt>آخر دخول</dt><dd>${fmtDate(a.last_login)}</dd>
+    </dl>
+    <div class="pw-cell"><span class="pw-dots">كلمة السر <b>•••••</b></span><button class="adm-btn" type="button" id="accPwBtn">تغيير كلمة السر</button></div>
+    <p class="adm-note">سجل الدخول والخروج الكامل لسه مش بيتسجّل — المحفوظ دلوقتي هو آخر دخول بس.</p>`;
+  $('#accBack').addEventListener('click', () => { box.hidden = true; $('#accList').hidden = false; });
+  $('#accPwBtn').addEventListener('click', () => openPw(a.id));
 }
 
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
@@ -1141,14 +1193,18 @@ $('#logoutBtn').addEventListener('click', () => { sessionStorage.removeItem(KEY)
 let ACC_ROWS = [];
 function paintAccounts(){
   const q = ($('#accSearch').value || '').trim().toLowerCase();
-  const rows = !q ? ACC_ROWS : ACC_ROWS.filter(a =>
+  let base = ACC_ROWS;
+  if (ACC_STAGE) base = base.filter(a => stageOf(a.grade) === ACC_STAGE || (ACC_STAGE === 'prep' && stageOf(a.grade) === 'prep_azhar'));
+  if (ACC_GRADE) base = base.filter(a => a.grade === ACC_GRADE);
+  const rows = !q ? base : base.filter(a =>
     String(a.name || '').toLowerCase().includes(q) ||
     String(a.phone || '').includes(q) ||
     String(GRADE_NAMES[a.grade] || '').toLowerCase().includes(q) ||
     String(STAGE_NAMES[a.stage] || '').toLowerCase().includes(q));
-  render(rows, ACC_ROWS.length);
+  render(rows, base.length);
 }
 $('#accSearch').addEventListener('input', paintAccounts);
+paintFilters();
 
 const TABS = { accounts: $('#tabAccounts'), levels: $('#tabLevels') };
 $$('.adm-tab').forEach(btn => btn.addEventListener('click', () => {
