@@ -1516,29 +1516,11 @@ function toast(msg){
   const t = $('#toast'); t.textContent = msg; t.classList.add('is-visible');
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('is-visible'), 2600);
 }
-$$('[data-mock]').forEach(a => a.addEventListener('click', e => {
-  e.preventDefault();
-  toast('سيتم ربط ' + a.dataset.mock + ' في المرحلة التالية');
-}));
+$$('[data-mock]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); }));
 $$('.main-nav a, .drawer-nav a').forEach(a => a.addEventListener('click', () => {
   $$('.main-nav a, .drawer-nav a').forEach(x => x.classList.remove('is-active'));
   a.classList.add('is-active');
 }));
-
-/* صفحات المرحلة التالية — تتحول إلى true عند بناء الصفحات */
-const PAGES_READY = { login:true, signup:true, course:false, checkout:false };
-document.addEventListener('click', e => {
-  const a = e.target.closest('a[href]'); if (!a) return;
-  const href = a.getAttribute('href') || '';
-  const page = href.startsWith('login.html') ? 'login'
-             : href.startsWith('signup.html') ? 'signup'
-             : href.startsWith('course.html') ? 'course'
-             : href.startsWith('checkout.html') ? 'checkout' : null;
-  if (!page || PAGES_READY[page]) return;
-  e.preventDefault();
-  const labels = { login:'تسجيل الدخول', signup:'إنشاء حساب جديد', course:'تفاصيل الكورس', checkout:'الشراء والدفع' };
-  toast('صفحة ' + labels[page] + ' في الخطوة التالية من التنفيذ');
-});
 
 /* ============ init ============ */
 renderStages(); renderCourses(); renderPkgMenu(); renderPackages(); renderReasons();
