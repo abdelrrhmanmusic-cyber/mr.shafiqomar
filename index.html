@@ -1146,7 +1146,7 @@ function renderReasons(){
 function courseCard(c){
   const g = gradeById(c.grade);
   return `<article class="course-card" data-grade="${c.grade}" data-c="${c.id}">
-    <div class="course-thumb">${COVERS[c.id] || defaultCover(c)}</div>
+    <div class="course-thumb">${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.title || '')}" loading="lazy">` : (COVERS[c.id] || defaultCover(c))}</div>
     <div class="course-body">
       <h3>${esc(c.title)}</h3>
       <span class="course-subject">${esc(c.subject)}</span>

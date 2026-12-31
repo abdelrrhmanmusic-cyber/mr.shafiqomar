@@ -18,6 +18,15 @@
 .lv-enc::after{content:"";display:inline-block;width:6px;height:6px;margin-inline-start:5px;border-radius:99px;background:currentColor;opacity:.55;animation:lvPulse 1.2s ease-in-out infinite}
 @keyframes lvPulse{0%,100%{opacity:.25}50%{opacity:.9}}
 </style>
+<style>
+.img-pick{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.img-box{width:190px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#EFE9DA;border:1px solid #E3DCC9;
+  display:flex;align-items:center;justify-content:center;color:#8C9A94;font-size:12px;flex:none}
+.img-box img{width:100%;height:100%;object-fit:cover;display:block}
+.img-actions{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.img-btn{position:relative;cursor:pointer;margin:0}
+.img-hint{color:#8C9A94;font-size:11.5px}
+</style>
 </head>
 <body>
 
@@ -59,6 +68,17 @@
       <div class="lv-two">
         <label class="adm-field">السعر<input class="inp" id="fPrice" type="number" min="0" inputmode="numeric" value="0"></label>
         <label class="adm-field">قبل الخصم<input class="inp" id="fOld" type="number" min="0" inputmode="numeric" value="0"></label>
+      </div>
+      <div class="adm-field">
+        <span>صورة الكورس</span>
+        <div class="img-pick">
+          <div class="img-box" id="imgBox"><span>مفيش صورة</span></div>
+          <div class="img-actions">
+            <label class="btn btn-ghost img-btn">اختيار صورة<input type="file" id="fImage" accept="image/*" hidden></label>
+            <button class="btn btn-ghost img-btn" type="button" id="imgClear" hidden>شيل الصورة</button>
+            <div class="img-hint">JPG أو PNG — أفضل مقاس ١٦:٩ (مثلاً ٨٠٠×٤٥٠)</div>
+          </div>
+        </div>
       </div>
       <div class="lv-actions">
         <button class="btn btn-primary" type="submit" id="cSave">حفظ التعديلات</button>
@@ -183,6 +203,7 @@ async function loadCourse(){
     $('#fTerm').value = COURSE.term || 'الترم الأول';
     $('#fPrice').value = COURSE.price || 0;
     $('#fOld').value = COURSE.oldPrice || 0;
+    setImgPreview(COURSE.image || '');
     $('#cSave').textContent = 'حفظ التعديلات';
     $('#cVideos').hidden = false;
     loadVideos();
@@ -192,11 +213,64 @@ async function loadCourse(){
   }
 }
 
+/* ===== صورة الكورس ===== */
+let IMG_URL = '';
+let PICKED_IMG = null;
+
+function setImgPreview(url){
+  const box = $('#imgBox');
+  IMG_URL = url || '';
+  if (url){ box.innerHTML = '<img src="' + url.replace(/"/g, '&quot;') + '" alt="">'; }
+  else { box.innerHTML = '<span>مفيش صورة</span>'; }
+  $('#imgClear').hidden = !url;
+}
+
+$('#fImage').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  if (!/^image\//.test(f.type)) { toast('الملف لازم يكون صورة'); return; }
+  if (f.size > 8 * 1024 * 1024) { toast('الصورة كبيرة — أقل من ٨ ميجا'); return; }
+  PICKED_IMG = f;
+  const r = new FileReader();
+  r.onload = () => { const box = $('#imgBox'); box.innerHTML = '<img src="' + r.result + '" alt="">'; $('#imgClear').hidden = false; };
+  r.readAsDataURL(f);
+});
+
+$('#imgClear').addEventListener('click', () => {
+  PICKED_IMG = null; setImgPreview(''); $('#fImage').value = '';
+});
+
+/* رفع الصورة على R2 بنفس طريقة رفع الفيديوهات (رابط موقّع) */
+async function uploadImage(file){
+  const courseId = CID || ('new-' + Date.now().toString(36));
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  const sig = await apiJson('/api/admin-videos?action=sign', { method:'POST', body:{
+    courseId: courseId, batch: 'cover', relPath: 'cover-' + Date.now().toString(36) + '.' + ext, contentType: file.type || 'image/jpeg'
+  }});
+  const r = await fetch(sig.uploadUrl, { method:'PUT', headers:{ 'Content-Type': file.type || 'image/jpeg' }, body: file });
+  if (!r.ok) throw new Error('upload_failed');
+  return sig.publicUrl;
+}
+
 /* ===== حفظ بيانات الكورس ===== */
 $('#cForm').addEventListener('submit', async ev => {
   ev.preventDefault();
   const title = $('#fTitle').value.trim();
   if (title.length < 2){ toast('اكتب اسم الكورس'); return; }
+  const btn = $('#cSave'); btn.disabled = true;
+  let image = IMG_URL;
+  try {
+    if (PICKED_IMG){
+      btn.textContent = 'برفع الصورة…';
+      image = await uploadImage(PICKED_IMG);
+      IMG_URL = image; PICKED_IMG = null; setImgPreview(image);
+      btn.textContent = 'حفظ التعديلات';
+    }
+  } catch (e) {
+    btn.disabled = false; btn.textContent = 'حفظ التعديلات';
+    toast('مش قادر أرفع الصورة');
+    return;
+  }
   const body = {
     id: CID || undefined,
     grade: COURSE ? COURSE.grade : GRADE,
@@ -204,9 +278,9 @@ $('#cForm').addEventListener('submit', async ev => {
     subject: $('#fSubject').value.trim() || 'اللغة العربية',
     term: $('#fTerm').value,
     price: $('#fPrice').value,
-    oldPrice: $('#fOld').value
+    oldPrice: $('#fOld').value,
+    image: image
   };
-  const btn = $('#cSave'); btn.disabled = true;
   try {
     const d = await apiJson('/api/admin-courses', { method:'POST', body: body });
     if (!CID && d.course){
