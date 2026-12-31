@@ -1129,7 +1129,7 @@ function courseCard(c){
       </div>
       <div class="course-cta-row">
         <a href="course.html?id=${c.id}" class="btn btn-primary btn-sm">الدخول للكورس</a>
-        <a href="checkout.html?id=${c.id}" class="btn btn-gold btn-sm">شراء الكورس</a>
+        <a href="#" data-soon class="btn btn-gold btn-sm">شراء الكورس</a>
       </div>
     </div>
   </article>`;
@@ -1232,7 +1232,7 @@ function renderPackages(){
       <p class="pkg-sub">${p.sub}</p>
       <div class="pkg-price"><b>${fmt(p.price)}</b><span class="cur">ج.م</span><s>${fmt(p.old)}</s></div>
       <ul>${p.perks.map(t => `<li>${ICONS.check}<span>${t}</span></li>`).join('')}</ul>
-      <a href="checkout.html?package=${encodeURIComponent(p.name)}" class="btn ${p.featured ? 'btn-primary' : 'btn-ghost'}">اشترك في الباقة</a>
+      <a href="#" data-soon class="btn ${p.featured ? 'btn-primary' : 'btn-ghost'}">اشترك في الباقة</a>
     </div>`).join('');
 }
 
@@ -1517,6 +1517,11 @@ function toast(msg){
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('is-visible'), 2600);
 }
 $$('[data-mock]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); }));
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-soon]'); if (!a) return;
+  e.preventDefault();
+  toast('الاشتراك والدفع هيتفتحوا قريب');
+});
 $$('.main-nav a, .drawer-nav a').forEach(a => a.addEventListener('click', () => {
   $$('.main-nav a, .drawer-nav a').forEach(x => x.classList.remove('is-active'));
   a.classList.add('is-active');
