@@ -238,6 +238,7 @@ let DELQ = null, DELROW = null;
 function askDelete(btn){
   const q = QLIST.find(x => x.id === btn.dataset.delq);
   DELQ = q ? q.id : null; DELROW = btn.closest('.bq-q');
+  $('#delTitle').textContent = 'هل تريد حذف السؤال؟';
   $('#delName').textContent = q ? q.text.slice(0, 70) : '';
   $('#delModal').hidden = false;
   $('#delYes').focus();
