@@ -726,6 +726,9 @@ body{background:var(--bg)}
 .adm-btn svg{width:16px;height:16px}
 
 .adm-table-wrap{background:var(--surface);border:1px solid var(--line-soft);border-radius:16px;overflow:hidden}
+.pw-cell{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pw-dots{font-size:12.5px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pw-dots b{color:var(--text);letter-spacing:2px;font-size:13px}
 .pw-modal{position:fixed;inset:0;z-index:80;background:rgba(9,32,27,.55);display:flex;align-items:center;justify-content:center;padding:16px}
 .pw-modal[hidden]{display:none}
 .pw-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;width:100%;max-width:420px;box-shadow:0 24px 60px rgba(0,0,0,.3)}
@@ -879,7 +882,7 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
             <th>رقم الموبايل</th>
             <th>تاريخ التسجيل</th>
             <th>آخر دخول</th>
-            <th>باسورد</th>
+            <th>كلمة السر</th>
           </tr>
         </thead>
         <tbody id="admBody"></tbody>
@@ -940,10 +943,10 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
 
 <div class="pw-modal" id="pwModal" hidden>
   <div class="pw-card" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
-    <h3 id="pwTitle">تغيير باسورد — <span id="pwName"></span></h3>
+    <h3 id="pwTitle">تغيير كلمة السر — <span id="pwName"></span></h3>
     <p class="pw-hint">اكتب باسورد جديد للطالب، أو ولّد واحد بزرار «توليد».</p>
     <div class="pw-row" id="pwRow">
-      <input class="inp" id="pwInput" type="text" placeholder="الباسورد الجديد (٦ حروف على الأقل)" autocomplete="off" spellcheck="false">
+      <input class="inp" id="pwInput" type="text" placeholder="كلمة السر الجديدة (٦ حروف على الأقل)" autocomplete="off" spellcheck="false">
       <button class="adm-btn" type="button" id="pwGen">توليد</button>
     </div>
     <div class="pw-done" id="pwDone" hidden>
@@ -951,7 +954,7 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
       <p class="pw-hint">الباسورد ده مش هيتعرض تاني — انسخه واديه للطالب.</p>
     </div>
     <div class="pw-actions">
-      <button class="btn btn-primary" type="button" id="pwSave">حفظ الباسورد</button>
+      <button class="btn btn-primary" type="button" id="pwSave">حفظ كلمة السر</button>
       <button class="adm-btn" type="button" id="pwClose">إغلاق</button>
     </div>
   </div>
@@ -1041,7 +1044,7 @@ function render(rows, total){
       <td class="phone" data-label="رقم الموبايل">${esc('+' + (a.phone || ''))}</td>
       <td data-label="تاريخ التسجيل">${fmtDate(a.created_at)}</td>
       <td data-label="آخر دخول">${fmtDate(a.last_login)}</td>
-      <td data-label="باسورد"><button class="adm-btn pw-open" type="button" data-pw="${a.id}">تغيير الباسورد</button></td>
+      <td data-label="كلمة السر"><div class="pw-cell"><span class="pw-dots">كلمة السر <b>•••••</b></span><button class="adm-btn pw-open" type="button" data-pw="${a.id}">تغيير كلمة السر</button></div></td>
     </tr>`).join('');
   $$('#admBody .pw-open').forEach(b => b.addEventListener('click', () => openPw(b.dataset.pw)));
 }
@@ -1060,7 +1063,7 @@ function openPw(id){
   $('#pwDone').hidden = true;
   $('#pwShown').textContent = '';
   $('#pwSave').disabled = false;
-  $('#pwSave').textContent = 'حفظ الباسورد';
+  $('#pwSave').textContent = 'حفظ كلمة السر';
   $('#pwModal').hidden = false;
   $('#pwInput').focus();
 }
@@ -1084,7 +1087,7 @@ $('#pwCopy').addEventListener('click', async () => {
 });
 $('#pwSave').addEventListener('click', async () => {
   const val = $('#pwInput').value.trim();
-  if (val.length < 6){ toast('الباسورد لازم ٦ حروف على الأقل'); return; }
+  if (val.length < 6){ toast('كلمة السر لازم ٦ حروف على الأقل'); return; }
   if (!PW_ID) return;
   const btn = $('#pwSave'); btn.disabled = true; btn.textContent = 'بحفظ…';
   try {
@@ -1096,12 +1099,12 @@ $('#pwSave').addEventListener('click', async () => {
     });
     const d = await r.json().catch(() => ({}));
     if (r.status === 401){ sessionStorage.removeItem(KEY); closePw(); return showLogin(); }
-    if (!d || !d.ok){ toast(d && d.error === 'weak_password' ? 'الباسورد قصير' : 'مش قادر أغيّر الباسورد'); btn.disabled = false; btn.textContent = 'حفظ الباسورد'; return; }
+    if (!d || !d.ok){ toast(d && d.error === 'weak_password' ? 'الباسورد قصير' : 'مش قادر أغيّر الباسورد'); btn.disabled = false; btn.textContent = 'حفظ كلمة السر'; return; }
     $('#pwRow').hidden = true;
     $('#pwShown').textContent = val;
     $('#pwDone').hidden = false;
     btn.textContent = 'تم ✓';
-    toast('اتغير باسورد ' + ($('#pwName').textContent || 'الطالب'));
+    toast('اتغيرت كلمة السر — ' + ($('#pwName').textContent || 'الطالب'));
   } catch (e) {
     toast('مش قادر أوصل للسيرفر');
     btn.disabled = false; btn.textContent = 'حفظ الباسورد';
