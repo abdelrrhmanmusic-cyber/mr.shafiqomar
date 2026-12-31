@@ -846,6 +846,7 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
   .res-pend{font-size:10.5px;background:#B3352B;color:#fff;border-radius:99px;padding:2px 7px;margin-inline-start:6px}
   .lv-vid-del{background:#B3352B;border-color:#B3352B;color:#fff}
   .lv-vid-del:hover{background:#9c2c24;border-color:#9c2c24;color:#fff}
+  .lv-course .adm-btn{height:34px;padding:0 11px;font-size:12.5px}
   .btn-danger{background:#B3352B;border-color:#B3352B;color:#fff}
   .btn-danger:hover{background:#9c2c24;border-color:#9c2c24}
 
