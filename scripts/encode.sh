@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # يرمّز فيديوهات الحصص المرفوعة كملف واحد إلى ٤ جودات HLS ويرفعها على R2
-# ويحدّث لينك الحصة في الموقع للـ master.m3u8
+# ويحدّث لينك الحصة في الموقع للـ master.m3u8، مع كتابة نسبة التقدم
 set -uo pipefail
 
 SITE="${SITE:-https://mrshafiqomar.vercel.app}"
@@ -28,20 +28,42 @@ if [ "$count" = "0" ]; then
   exit 0
 fi
 
+post_json() {
+  local action="$1" payload="$2"
+  printf '%s' "$payload" | curl -sS -X POST "$API/admin-videos?action=$action" \
+    -H "x-encode-key: $KEY" -H 'Content-Type: application/json' --data @- > /dev/null 2>&1 || true
+}
+
+post_progress() {
+  local pct="$1"
+  [ "$pct" -lt 0 ] && pct=0
+  [ "$pct" -gt 99 ] && pct=99
+  local last
+  last=$(cat "$LASTF" 2>/dev/null || echo -1)
+  if [ "$pct" -lt 90 ] && [ "$pct" -lt $((last + 3)) ]; then return 0; fi
+  if [ "$pct" = "$last" ]; then return 0; fi
+  echo "$pct" > "$LASTF"
+  post_json "encode-progress" "$(jq -nc --arg id "$vid" --argjson pct "$pct" '{id:$id,pct:$pct}')"
+}
+
 encode_one() {
   local cid="$1" vid="$2" title="$3" url="$4"
   local dir="$WORK/$vid"
   mkdir -p "$dir/out"
+  LASTF="$WORK/lastpct_$vid"
+  echo -1 > "$LASTF"
 
   echo "=== $vid — $title"
   echo "source: $url"
   curl -sS -L --retry 3 --retry-delay 3 -o "$dir/source" "$url" || { echo "download failed"; return 1; }
   echo "size: $(stat -c %s "$dir/source") bytes"
 
-  local h
+  local h dur
   h=$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=p=0 "$dir/source" 2>/dev/null | head -1)
   h=${h:-720}
-  echo "source height: $h"
+  dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$dir/source" 2>/dev/null | head -1)
+  dur=${dur:-0}
+  echo "source height: $h, duration: $dur"
 
   local -a use=()
   local r
@@ -49,10 +71,12 @@ encode_one() {
     if [ "$r" -le "$h" ]; then use+=("$r"); fi
   done
   if [ ${#use[@]} -eq 0 ]; then use=(360); fi
+  local n=${#use[@]}
   echo "renditions: ${use[*]}"
 
-  local W H BR MAX
+  local W H BR MAX ri=0 frac overall secs
   for r in "${use[@]}"; do
+    ri=$((ri + 1))
     case $r in
       360)  W=640;  H=360;  BR=800;  MAX=900;;
       480)  W=854;  H=480;  BR=1400; MAX=1600;;
@@ -68,8 +92,21 @@ encode_one() {
       -c:a aac -b:a 128k -ac 2 \
       -f hls -hls_time 6 -hls_playlist_type vod -hls_flags independent_segments \
       -hls_segment_filename "$dir/out/${r}p/seg_%05d.ts" "$dir/out/${r}p/index.m3u8" \
-      || { echo "ffmpeg failed at ${r}p"; return 1; }
+      -progress pipe:1 -nostats 2>/dev/null | while IFS='=' read -r k val; do
+        if [ "$k" = "out_time" ]; then
+          secs=$(printf '%s' "$val" | awk -F: '{print ($1*3600)+($2*60)+$3}')
+          [ -z "$secs" ] && continue
+          frac=$(awk -v a="$secs" -v b="$dur" 'BEGIN{ if (b<=0) { print 0 } else { f=a/b; if (f>1) f=1; printf "%d", f*100 } }')
+          overall=$(( ( ((ri - 1) * 100 + frac) * 90 ) / (n * 100) ))
+          post_progress "$overall"
+        fi
+      done
+    if [ "${PIPESTATUS[0]}" != "0" ]; then
+      echo "ffmpeg failed at ${r}p"
+      return 1
+    fi
     echo "encoded ${r}p"
+    post_progress $(( ri * 90 / n ))
   done
 
   {
@@ -98,8 +135,9 @@ encode_one() {
   mapfile -t files < <(cd "$dir/out" && find . -type f | sed 's|^\./||' | sort)
   echo "files to upload: ${#files[@]}"
 
-  local i=0 n=${#files[@]} master_url=""
-  while [ "$i" -lt "$n" ]; do
+  local i=0 total=${#files[@]} master_url=""
+  post_progress 92
+  while [ "$i" -lt "$total" ]; do
     local -a chunk=("${files[@]:i:200}")
     local paths_json resp
     paths_json=$(printf '%s\n' "${chunk[@]}" | jq -R . | jq -s 'map("hls/" + .)')
@@ -122,6 +160,7 @@ encode_one() {
       if [ "$rel" = "hls/master.m3u8" ]; then master_url="$pub"; fi
     done < "$WORK/urls.tsv"
     i=$((i + 200))
+    post_progress $(( 92 + (i * 7 / total) ))
   done
 
   if [ -z "$master_url" ]; then
@@ -129,10 +168,12 @@ encode_one() {
     return 1
   fi
 
-  if ! jq -nc --arg id "$vid" --arg u "$master_url" '{id:$id,url:$u}' \
-      | curl -sS -X POST "$API/admin-videos?action=encode-done" -H "x-encode-key: $KEY" \
-          -H 'Content-Type: application/json' --data @- | jq -e '.ok == true' > /dev/null; then
-    echo "update video failed"
+  local done_resp
+  done_resp=$(jq -nc --arg id "$vid" --arg u "$master_url" '{id:$id,url:$u}' \
+    | curl -sS -X POST "$API/admin-videos?action=encode-done" -H "x-encode-key: $KEY" \
+        -H 'Content-Type: application/json' --data @-)
+  if ! printf '%s' "$done_resp" | jq -e '.ok == true' > /dev/null 2>&1; then
+    echo "update video failed: $(printf '%s' "$done_resp" | head -c 200)"
     return 1
   fi
 
@@ -151,6 +192,7 @@ while IFS=$'\t' read -r cid vid title url; do
   if ! encode_one "$cid" "$vid" "$title" "$url"; then
     echo "!!! failed $vid"
     failed=$((failed + 1))
+    post_json "encode-failed" "$(jq -nc --arg id "$vid" --arg r "encode_error" '{id:$id,reason:$r}')"
   fi
 done < "$WORK/pending.tsv"
 
