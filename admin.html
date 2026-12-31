@@ -822,9 +822,6 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
   .lv-addvid{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px}
   .lv-addvid svg{width:18px;height:18px}
   .vid-upload{display:flex;flex-direction:column;gap:10px;margin-top:6px}
-  .vid-choice{display:flex;gap:8px;margin-top:2px;flex-wrap:wrap}
-  .vid-choice[hidden]{display:none}
-  .vid-choice .adm-btn{flex:1 1 auto;padding:8px 10px;font-size:12.5px;text-align:center;white-space:nowrap}
   .lv-vid-del{background:#B3352B;border-color:#B3352B;color:#fff}
   .lv-vid-del:hover{background:#9c2c24;border-color:#9c2c24;color:#fff}
   .btn-danger{background:#B3352B;border-color:#B3352B;color:#fff}
@@ -985,12 +982,7 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
     <h3 id="vidTitle">إضافة فيديو</h3>
     <label class="adm-field">اسم الفيديو<input class="inp" id="vidName" placeholder="مثال: الحصة الأولى — المبتدأ والخبر"></label>
     <div class="vid-upload">
-      <button class="btn btn-primary" type="button" id="vidPick">ارفع الفيديو أو فولدر الفيديو كامل بالجودات</button>
-      <div class="vid-choice" id="vidChoice" hidden>
-        <button class="adm-btn" type="button" id="vidPickFile">فيديو واحد</button>
-        <button class="adm-btn" type="button" id="vidPickFolder">فولدر الفيديو بالجودات</button>
-      </div>
-      <input id="vidFile" type="file" accept="video/*" multiple hidden>
+      <button class="btn btn-primary" type="button" id="vidPick">رفع فولدر الفيديوهات</button>
       <input id="vidFolder" type="file" webkitdirectory directory multiple hidden>
       <div class="lv-upstatus" id="vidStatus" hidden></div>
       <div class="lv-progress" id="vidBarWrap" hidden><div class="lv-progress-fill" id="vidBar"></div></div>
@@ -1414,7 +1406,6 @@ function vidOpen(){
   if (!LV.open){ toast('اختار كورس الأول'); return; }
   $('#vidTitle').textContent = 'إضافة فيديو — ' + ($('#lvVidCourse').textContent || '');
   $('#vidName').value = '';
-  $('#vidChoice').hidden = true;
   $('#vidStatus').hidden = true; $('#vidStatus').textContent = '';
   $('#vidBarWrap').hidden = true; $('#vidBar').style.width = '0%';
   $('#vidPick').disabled = false;
@@ -1467,10 +1458,7 @@ function lvBumpVideoCount(delta, id){
 $('#lvVidAdd').addEventListener('click', vidOpen);
 $('#vidClose').addEventListener('click', vidClose);
 $('#vidModal').addEventListener('click', e => { if (e.target === $('#vidModal')) vidClose(); });
-$('#vidPick').addEventListener('click', () => { $('#vidChoice').hidden = false; });
-$('#vidPickFile').addEventListener('click', () => { $('#vidChoice').hidden = true; $('#vidFile').click(); });
-$('#vidPickFolder').addEventListener('click', () => { $('#vidChoice').hidden = true; $('#vidFolder').click(); });
-$('#vidFile').addEventListener('change', ev => { vidUpload(ev.target.files); ev.target.value = ''; });
+$('#vidPick').addEventListener('click', () => { $('#vidFolder').click(); });
 $('#vidFolder').addEventListener('change', ev => { vidUpload(ev.target.files); ev.target.value = ''; });
 
 async function vidUpload(list){
