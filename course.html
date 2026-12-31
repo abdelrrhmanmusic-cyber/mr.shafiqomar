@@ -718,7 +718,6 @@ html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="s
   .lesson-files{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
   .lesson-files[hidden]{display:none}
   .lf-tile{display:flex;flex-direction:column;align-items:center;gap:9px;padding:0;border:0;background:transparent;color:var(--text);text-decoration:none;font:inherit;font-size:12.5px;font-weight:700;text-align:center;transition:transform .1s ease;-webkit-tap-highlight-color:transparent}
-  .lf-tile:active{transform:scale(.96)}
   .lf-ico{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--accent);color:#F3ECDC}
   .lf-ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .lf-tile.is-off{opacity:.5;pointer-events:none}
@@ -1031,6 +1030,11 @@ function isUnlocked(course){ return true; }
 /* ===== التشغيل ===== */
 const params = new URLSearchParams(location.search);
 const courseId = (params.get('id') || '').trim();
+if (params.get('solve')){
+  document.documentElement.style.scrollBehavior = 'auto';
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  window.scrollTo(0, 0);
+}
 const playerEl = $('#player');
 const playlistEl = $('#playlist');
 let VIDEOS = [];
@@ -1270,6 +1274,9 @@ function loginBox(msg){
 }
 
 async function openSolve(){
+  document.documentElement.style.scrollBehavior = 'auto';
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  window.scrollTo(0, 0);
   const sec = SOLVE_SEC === 'homework' ? 'homework' : 'exam';
   const vid = (params.get('v') || '').trim();
   let idx = VIDEOS.findIndex(v => v.id === vid);
