@@ -808,7 +808,6 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
 .adm-field .inp{width:100%;margin-top:6px;color:var(--text)}
 .lv-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .lv-actions{display:flex;gap:8px;margin-top:6px}
-.lv-vidform{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .lv-vid{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line-soft);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .lv-vid .lv-vmain{min-width:0;flex:1}
 .lv-vid b{display:block;font-size:13.5px}
@@ -820,6 +819,12 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
   .lv-upstatus{font-size:13px;color:var(--muted)}
   .lv-progress{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden}
   .lv-progress-fill{height:100%;width:0;background:var(--accent);transition:width .2s ease}
+  .lv-addvid{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px}
+  .lv-addvid svg{width:18px;height:18px}
+  .vid-upload{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+  .vid-choice{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+  .vid-choice[hidden]{display:none}
+  .vid-choice .adm-btn{padding:12px 14px;text-align:center}
 </style>
 </head>
 <body>
@@ -934,20 +939,10 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
           <div class="lv-videos" id="lvVideos" hidden>
             <h3>فيديوهات: <span id="lvVidCourse"></span></h3>
             <div id="lvVidList"></div>
-            <form id="lvVidForm" class="lv-vidform" novalidate>
-              <input class="inp" id="lvVidTitle" placeholder="اسم الفيديو (اختياري)">
-              <input class="inp" id="lvVidUrl" type="url" placeholder="أو لينك فيديو جاهز (YouTube أو Drive)">
-              <button class="btn btn-primary" type="submit">إضافة الفيديو</button>
-            </form>
-            <div class="lv-upload">
-              <label class="btn lv-filelabel" for="lvVidFile">ارفع فيديو من الجهاز</label>
-              <input id="lvVidFile" type="file" accept="video/*,.m3u8,.mpd" multiple hidden>
-              <label class="btn lv-filelabel" for="lvVidFolder">ارفع فولدر الفيديو كامل (بالجودات)</label>
-              <input id="lvVidFolder" type="file" webkitdirectory directory multiple hidden>
-              <div class="lv-upstatus" id="lvUpStatus" hidden></div>
-              <div class="lv-progress" id="lvUpBarWrap" hidden><div class="lv-progress-fill" id="lvUpBar"></div></div>
-            </div>
-            <p class="adm-note">الملف اللي ترفعه من الجهاز بيترفع على طول وتقدر تشغّله فورًا. ولو الفيديو عندك على لينك جاهز، حطه فوق.</p>
+            <button class="btn btn-primary lv-addvid" id="lvVidAdd" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              إضافة فيديو
+            </button>
           </div>
         </div>
       </div>
@@ -971,6 +966,27 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
     <div class="pw-actions">
       <button class="btn btn-primary" type="button" id="pwSave">حفظ كلمة السر</button>
       <button class="adm-btn" type="button" id="pwClose">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div class="pw-modal" id="vidModal" hidden>
+  <div class="pw-card" role="dialog" aria-modal="true" aria-labelledby="vidTitle">
+    <h3 id="vidTitle">إضافة فيديو</h3>
+    <label class="adm-field">اسم الفيديو<input class="inp" id="vidName" placeholder="مثال: الحصة الأولى — المبتدأ والخبر"></label>
+    <div class="vid-upload">
+      <button class="btn btn-primary" type="button" id="vidPick">ارفع الفيديو أو فولدر الفيديو كامل بالجودات</button>
+      <div class="vid-choice" id="vidChoice" hidden>
+        <button class="adm-btn" type="button" id="vidPickFile">فيديو واحد</button>
+        <button class="adm-btn" type="button" id="vidPickFolder">فولدر الفيديو بالجودات</button>
+      </div>
+      <input id="vidFile" type="file" accept="video/*" multiple hidden>
+      <input id="vidFolder" type="file" webkitdirectory directory multiple hidden>
+      <div class="lv-upstatus" id="vidStatus" hidden></div>
+      <div class="lv-progress" id="vidBarWrap" hidden><div class="lv-progress-fill" id="vidBar"></div></div>
+    </div>
+    <div class="pw-actions">
+      <button class="adm-btn" type="button" id="vidClose">إغلاق</button>
     </div>
   </div>
 </div>
@@ -1379,27 +1395,36 @@ function lvRenderVideos(list){
     } catch (e) { if (e.message !== 'unauthorized') toast('مش قادر أحذف الفيديو'); }
   }));
 }
-$('#lvVidForm').addEventListener('submit', async ev => {
-  ev.preventDefault();
-  const url = $('#lvVidUrl').value.trim();
-  if (!/^https?:\/\//i.test(url)){ toast('حط لينك صحيح يبدأ بـ http'); return; }
+/* ===== إضافة فيديو: مودال + رفع ===== */
+function vidOpen(){
   if (!LV.open){ toast('اختار كورس الأول'); return; }
-  try {
-    await apiJson('/api/admin-videos', { method:'POST', body: { courseId: LV.open, title: $('#lvVidTitle').value.trim(), url } });
-    $('#lvVidTitle').value = ''; $('#lvVidUrl').value = '';
-    toast('تم إضافة الفيديو');
-    lvOpenVideos(LV.open);
-    lvLoadCourses();
-  } catch (e) { if (e.message !== 'unauthorized') toast('مش قادر أضيف الفيديو'); }
-});
+  $('#vidTitle').textContent = 'إضافة فيديو — ' + ($('#lvVidCourse').textContent || '');
+  $('#vidName').value = '';
+  $('#vidChoice').hidden = true;
+  $('#vidStatus').hidden = true; $('#vidStatus').textContent = '';
+  $('#vidBarWrap').hidden = true; $('#vidBar').style.width = '0%';
+  $('#vidPick').disabled = false;
+  $('#vidModal').hidden = false;
+  $('#vidName').focus();
+}
+function vidClose(){ $('#vidModal').hidden = true; }
+$('#lvVidAdd').addEventListener('click', vidOpen);
+$('#vidClose').addEventListener('click', vidClose);
+$('#vidModal').addEventListener('click', e => { if (e.target === $('#vidModal')) vidClose(); });
+$('#vidPick').addEventListener('click', () => { $('#vidChoice').hidden = false; });
+$('#vidPickFile').addEventListener('click', () => { $('#vidChoice').hidden = true; $('#vidFile').click(); });
+$('#vidPickFolder').addEventListener('click', () => { $('#vidChoice').hidden = true; $('#vidFolder').click(); });
+$('#vidFile').addEventListener('change', ev => { vidUpload(ev.target.files); ev.target.value = ''; });
+$('#vidFolder').addEventListener('change', ev => { vidUpload(ev.target.files); ev.target.value = ''; });
 
-/* ===== رفع فيديو أو فولدر من الجهاز ===== */
-async function lvUploadFiles(list){
+async function vidUpload(list){
   const files = Array.from(list || []);
   if (!files.length) return;
   if (!LV.open){ toast('اختار كورس الأول'); return; }
-  const status = $('#lvUpStatus'), bar = $('#lvUpBar'), wrap = $('#lvUpBarWrap');
+  const status = $('#vidStatus'), bar = $('#vidBar'), wrap = $('#vidBarWrap');
+  const pick = $('#vidPick');
   status.hidden = false; wrap.hidden = false; bar.style.width = '0%';
+  pick.disabled = true;
 
   const withDir = files.some(f => f.webkitRelativePath);
   const rootName = withDir ? files[0].webkitRelativePath.split('/')[0] : '';
@@ -1440,23 +1465,21 @@ async function lvUploadFiles(list){
     status.textContent = 'خلص الرفع، بسجّل الفيديو…';
     const defTitle = withDir ? rootName : files[0].name;
     await apiJson('/api/admin-videos', { method:'POST', body:{
-      courseId: LV.open, title: $('#lvVidTitle').value.trim() || defTitle, url: urls[playRel]
+      courseId: LV.open, title: $('#vidName').value.trim() || defTitle, url: urls[playRel]
     }});
     toast(files.length > 1 ? 'تم رفع ' + files.length + ' ملف وإضافة الفيديو' : 'تم رفع الفيديو وإضافته');
-    $('#lvVidTitle').value = '';
     bar.style.width = '100%';
     status.textContent = 'تم ✓';
-    setTimeout(() => { status.hidden = true; wrap.hidden = true; }, 2500);
     lvOpenVideos(LV.open);
     lvLoadCourses();
+    setTimeout(() => { vidClose(); }, 900);
   } catch (e) {
     status.textContent = (e.message === 'storage_not_configured')
-      ? 'الرفع مش متاح دلوقتي — استخدم لينك'
+      ? 'الرفع مش متاح دلوقتي — كلّم الدعم'
       : 'مش قادر أرفع (' + e.message + ')';
+    pick.disabled = false;
   }
 }
-$('#lvVidFile').addEventListener('change', ev => { lvUploadFiles(ev.target.files); ev.target.value = ''; });
-$('#lvVidFolder').addEventListener('change', ev => { lvUploadFiles(ev.target.files); ev.target.value = ''; });
 
 function loadLevels(){
   lvRenderStages();
