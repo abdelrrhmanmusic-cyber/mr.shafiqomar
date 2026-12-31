@@ -71,6 +71,7 @@ function admin(req) {
 }
 function provider(url) {
   const u = String(url || '');
+  if (!u) return 'none';
   if (/youtu\.be|youtube\.com/i.test(u)) return 'youtube';
   if (/drive\.google\.com/i.test(u)) return 'drive';
   if (/vimeo\.com/i.test(u)) return 'vimeo';
@@ -124,7 +125,7 @@ module.exports = async function handler(req, res) {
       const url = String(b.url || '').trim();
       const title = String(b.title || '').trim();
       if (!courseId) return res.status(400).json({ error: 'bad_course' });
-      if (!/^https?:\/\//i.test(url)) return res.status(400).json({ error: 'bad_url' });
+      if (url && !/^https?:\/\//i.test(url)) return res.status(400).json({ error: 'bad_url' });
       const v = {
         id: 'vid' + crypto.randomBytes(6).toString('hex'),
         courseId, title, url, provider: provider(url)
