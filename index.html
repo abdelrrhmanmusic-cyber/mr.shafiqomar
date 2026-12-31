@@ -660,6 +660,34 @@ html.is-auth .drawer-nav a[href="login.html"],html.is-auth .drawer-nav a[href="s
   button:not(:disabled):active,.btn:active,[role="button"]:active{transform:scale(.96)}
   .card:active,[class*="-card"]:active,[class*="card "]:active,.acc-row:active,.lv-course:active,.search-item:active,.lv-vid:active{transform:scale(.985)}
 </style>
+<style>
+/* ===== شيت تأكيد الطلب — الشراء عبر واتساب ===== */
+.buy-scrim{position:fixed;inset:0;background:rgba(18,61,61,.45);backdrop-filter:blur(3px);z-index:200;opacity:0;pointer-events:none;transition:opacity .25s ease}
+.buy-scrim.is-open{opacity:1;pointer-events:auto}
+.buy-sheet{position:fixed;left:0;right:0;bottom:0;z-index:201;background:#FFFDF6;border-radius:24px 24px 0 0;
+  padding:18px 18px 22px;box-shadow:0 -20px 44px rgba(9,26,26,.28);max-width:520px;margin:0 auto;
+  direction:rtl;text-align:right;transform:translateY(104%);transition:transform .3s cubic-bezier(.22,.9,.3,1);
+  max-height:92vh;overflow:auto}
+.buy-sheet.is-open{transform:translateY(0)}
+.buy-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.buy-head b{font-size:17px;color:#123D3D}
+.buy-x{width:34px;height:34px;border-radius:50%;border:1px solid #E3DCC9;background:#fff;color:#123D3D;font-size:16px;line-height:1;cursor:pointer}
+.buy-card{background:#F3ECDC;border-radius:16px;padding:13px 14px;margin-bottom:14px}
+.buy-card .t{font-weight:800;color:#123D3D;font-size:15px}
+.buy-card .m{color:#63736D;font-size:12px;margin-top:5px}
+.buy-card .p{color:#0E7C5A;font-weight:900;font-size:17px;margin-top:9px}
+.buy-field{display:block;margin-bottom:11px}
+.buy-field span{display:block;font-size:12.5px;color:#6B7A75;margin-bottom:6px}
+.buy-field input{width:100%;height:48px;border:1px solid #E3DCC9;border-radius:13px;background:#fff;padding:0 14px;
+  font-family:inherit;font-size:15px;color:#123D3D;outline:none}
+.buy-field input:focus{border-color:#0E7C5A;box-shadow:0 0 0 3px rgba(14,124,90,.12)}
+.buy-field input::placeholder{color:#A9B3AE}
+.buy-note{background:#EAF4EF;border:1px solid #CFE6DB;color:#0B6A4D;border-radius:14px;padding:11px 12px;font-size:12.5px;line-height:1.65;margin:12px 0}
+.buy-btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;height:52px;border:0;border-radius:15px;
+  background:#0E7C5A;color:#fff;font-weight:800;font-size:15.5px;font-family:inherit;cursor:pointer}
+.buy-btn[disabled]{opacity:.6}
+.buy-ghost{width:100%;height:42px;border:0;background:transparent;color:#6B7A75;font-size:13px;margin-top:4px;font-family:inherit;cursor:pointer}
+</style>
 </head>
 <body>
 
@@ -1131,7 +1159,7 @@ function courseCard(c){
       </div>
       <div class="course-cta-row">
         <a href="course.html?id=${c.id}" class="btn btn-primary btn-sm">الدخول للكورس</a>
-        <a href="#" data-soon class="btn btn-gold btn-sm">شراء الكورس</a>
+        <a href="#" class="btn btn-gold btn-sm" data-buy="${c.id}">شراء الكورس</a>
       </div>
     </div>
   </article>`;
@@ -1361,6 +1389,7 @@ function clearSession(){
 function avatarFor(acc){ return (acc && acc.gender === 'female') ? AVATAR.female : AVATAR.male; }
 
 function paintAccount(acc){
+  window.__SO_ME = acc;
   document.documentElement.classList.add('is-auth');
   const src = avatarFor(acc);
   ['#acctImgDesk', '#acctImgMob', '#acctImgDrawer'].forEach(sel => {
@@ -1520,6 +1549,21 @@ function toast(msg){
 }
 $$('[data-mock]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); }));
 document.addEventListener('click', e => {
+  const buyA = e.target.closest('[data-buy]');
+  if (buyA){
+    e.preventDefault();
+    const card = buyA.closest('.course-card');
+    const t = card && card.querySelector('.course-body h3');
+    const sub = card && card.querySelector('.course-subject');
+    const pills = card ? Array.from(card.querySelectorAll('.meta-pill')).map(p => p.textContent.trim()) : [];
+    const pr = card && card.querySelector('.course-price b');
+    window.soBuyOpen({
+      title: t ? t.textContent.trim() : 'كورس',
+      meta: [sub ? sub.textContent.trim() : ''].concat(pills).filter(Boolean).join(' · '),
+      price: pr ? (pr.textContent.trim() + ' ج.م') : ''
+    });
+    return;
+  }
   const a = e.target.closest('[data-soon]'); if (!a) return;
   e.preventDefault();
   toast('الاشتراك والدفع هيتفتحوا قريب');
@@ -1577,5 +1621,95 @@ renderStages(); renderCourses(); renderPkgMenu(); renderPackages(); renderReason
   }).catch(() => {});
 })();
 </script>
+
+<!-- ===== شيت تأكيد الطلب (الشراء عبر واتساب) ===== -->
+<div class="buy-scrim" id="buyScrim" hidden></div>
+<div class="buy-sheet" id="buySheet" role="dialog" aria-modal="true" aria-label="تأكيد الطلب" aria-hidden="true">
+  <div class="buy-head"><b>تأكيد الطلب</b><button class="buy-x" type="button" id="buyClose" aria-label="إغلاق">×</button></div>
+  <div class="buy-card"><div class="t" id="buyTitle">—</div><div class="m" id="buyMeta"></div><div class="p" id="buyPrice"></div></div>
+  <label class="buy-field"><span>الاسم</span><input id="buyName" type="text" autocomplete="name" placeholder="اكتب اسمك"></label>
+  <label class="buy-field"><span>رقم الموبايل (واتساب)</span><input id="buyPhone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="01xxxxxxxxx"></label>
+  <div class="buy-note">الدفع مش أونلاين على الموقع. هيتفتحلك واتساب برسالة جاهزة فيها اسم الكورس والسعر، وتكمّل مع المستر هناك.</div>
+  <button class="buy-btn" type="button" id="buyWa"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20zm4.5-5.9c-.2-.1-1.4-.7-1.6-.8s-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6.5 6.5 0 0 1-3.2-2.8c-.1-.2 0-.4.1-.5l.6-.7c.1-.1.1-.3 0-.5l-.7-1.6c-.1-.2-.2-.2-.4-.2h-.5c-.2 0-.4.1-.6.3-.6.6-.8 1.3-.6 2.1.3 1.1 1 2.2 1.9 3.1 1.2 1.2 2.5 1.9 3.6 2.1.8.1 1.5-.1 2-.7.2-.2.3-.5.3-.7v-.5c0-.2 0-.3-.2-.4z"/></svg><span>إتمام الشراء عبر واتساب</span></button>
+  <button class="buy-ghost" type="button" id="buyCancel">رجوع</button>
+</div>
+
+<script>
+/* ============================================================
+   الشراء عبر واتساب — بوابة دفع مؤقتة
+   مكان تركيب بوابة الدفع الحقيقية بعدين:
+   في الدالة soBuySubmit() تحت، بدل ما نبني لينك wa.me ونفتحه،
+   نادي على بوابة الدفع (Paymob / Fawry / Stripe ...) بنفس بيانات الطلب
+   (soBuyData) وبعد نجاح الدفع نفتح الكورس للطالب.
+   ============================================================ */
+(function(){
+  var WA_NUMBER = '201102480343';
+  var cur = null;
+
+  function el(id){ return document.getElementById(id); }
+  function digits(s){ return String(s || '').replace(/[^0-9]/g, ''); }
+
+  function me(){
+    var acc = window.__SO_ME;
+    if (!acc) {
+      try { acc = JSON.parse(localStorage.getItem('so-session') || 'null'); } catch (e) { acc = null; }
+    }
+    return acc || {};
+  }
+
+  function msg(d){
+    return 'السلام عليكم يا مستر شفيق\n' +
+      'عايز أشترك في كورس «' + d.title + '»' + (d.meta ? ' — ' + d.meta : '') + '.\n' +
+      'السعر: ' + d.price + '\n' +
+      'الاسم: ' + d.name + '\n' +
+      'الموبايل: ' + d.phone;
+  }
+
+  window.soBuySubmit = function(){
+    var name = (el('buyName').value || '').trim();
+    var phone = (el('buyPhone').value || '').trim();
+    if (name.length < 2){ el('buyName').focus(); return; }
+    if (digits(phone).length < 8){ el('buyPhone').focus(); return; }
+    var d = { title: cur.title, meta: cur.meta, price: cur.price, name: name, phone: phone };
+    var url = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(msg(d));
+    window.open(url, '_blank');
+    window.soBuyClose();
+  };
+
+  window.soBuyClose = function(){
+    var s = el('buySheet'), sc = el('buyScrim');
+    if (!s) return;
+    s.classList.remove('is-open'); s.setAttribute('aria-hidden','true');
+    if (sc){ sc.classList.remove('is-open'); setTimeout(function(){ sc.hidden = true; }, 250); }
+  };
+
+  window.soBuyOpen = function(data){
+    cur = { title: data.title || 'كورس', meta: data.meta || '', price: data.price || '' };
+    el('buyTitle').textContent = cur.title;
+    el('buyMeta').textContent = cur.meta;
+    el('buyPrice').textContent = cur.price;
+    var acc = me();
+    var n = el('buyName'), p = el('buyPhone');
+    if (!n.value && acc.name) n.value = acc.name;
+    if (!p.value && acc.phone) p.value = '+' + String(acc.phone).replace(/^\+/, '');
+    var sc = el('buyScrim');
+    if (sc) sc.hidden = false;
+    requestAnimationFrame(function(){
+      if (sc) sc.classList.add('is-open');
+      el('buySheet').classList.add('is-open');
+      el('buySheet').setAttribute('aria-hidden','false');
+      setTimeout(function(){ try { (n.value ? p : n).focus(); } catch (e) {} }, 320);
+    });
+  };
+
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    if (t.closest && (t.closest('#buyClose') || t.closest('#buyCancel') || t.closest('#buyScrim'))){ e.preventDefault(); window.soBuyClose(); }
+    if (t.closest && t.closest('#buyWa')){ e.preventDefault(); window.soBuySubmit(); }
+  });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') window.soBuyClose(); });
+})();
+</script>
+
 </body>
 </html>
