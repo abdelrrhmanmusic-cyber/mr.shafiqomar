@@ -10,7 +10,7 @@ const crypto = require('crypto');
 
 function cors(res) {
   res.setHeader('Access-Control-Allow-Origin', process.env.ALLOWED_ORIGIN || '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Cache-Control', 'no-store');
 }
@@ -60,6 +60,13 @@ module.exports = async function handler(req, res) {
       };
       const saved = await courses.saveCourse(course);
       return res.status(200).json({ ok: true, course: saved });
+    }
+
+    if (req.method === 'DELETE') {
+      const id = String((req.query && req.query.id) || '').trim();
+      if (!id) return res.status(400).json({ error: 'bad_id' });
+      await courses.deleteCourse(id);
+      return res.status(200).json({ ok: true });
     }
 
     return res.status(405).json({ error: 'method_not_allowed' });

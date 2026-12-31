@@ -1417,11 +1417,13 @@ function lvRenderCourses(){
       <div class="lv-cbtn">
         <button class="adm-btn" type="button" data-edit="${c.id}">تعديل</button>
         <button class="adm-btn" type="button" data-vids="${c.id}">الفيديوهات</button>
+        <button class="adm-btn lv-vid-del" type="button" data-delc="${c.id}">حذف</button>
       </div>
     </div>`).join('');
   $$('#lvCourses .lv-course').forEach(row => row.addEventListener('click', ev => {
     const id = row.dataset.id;
     if (ev.target.closest('[data-edit]')) return lvEdit(id);
+    if (ev.target.closest('[data-delc]')) return askDeleteCourse(ev.target.closest('[data-delc]'));
     if (ev.target.closest('[data-vids]') || !ev.target.closest('button')) return lvOpenVideos(id);
   }));
 }
@@ -1709,22 +1711,51 @@ async function uploadLessonFile(file){
 $('#attFile').addEventListener('change', ev => { uploadLessonFile(ev.target.files[0]); ev.target.value = ''; });
 
 /* ===== حذف فيديو: تأكيد + شيل الصف من غير ما الشاشة تتحرك ===== */
-let DEL_ID = null, DEL_ROW = null;
+let DEL_ID = null, DEL_ROW = null, DEL_MODE = null;
 function askDeleteVideo(btn){
   const row = btn.closest('.lv-vid');
   if (!row) return;
   $('#delYes').onclick = null;
+  DEL_MODE = 'video';
+  $('#delTitle').textContent = 'هل تريد حذف الفيديو؟';
   DEL_ID = btn.dataset.del; DEL_ROW = row;
   $('#delName').textContent = (row.querySelector('b') || {}).textContent || '';
   $('#delModal').hidden = false;
   $('#delYes').focus();
 }
-function closeDel(){ $('#delModal').hidden = true; DEL_ID = null; DEL_ROW = null; }
+function askDeleteCourse(btn){
+  const row = btn.closest('.lv-course');
+  if (!row) return;
+  DEL_MODE = 'course';
+  $('#delTitle').textContent = 'هل تريد حذف الكورس؟';
+  DEL_ID = btn.dataset.delc; DEL_ROW = row;
+  $('#delName').textContent = (row.querySelector('b') || {}).textContent || '';
+  $('#delModal').hidden = false;
+  $('#delYes').focus();
+}
+function closeDel(){ $('#delModal').hidden = true; DEL_ID = null; DEL_ROW = null; DEL_MODE = null; }
 $('#delNo').addEventListener('click', closeDel);
 $('#delModal').addEventListener('click', e => { if (e.target === $('#delModal')) closeDel(); });
 $('#delYes').addEventListener('click', async () => {
-  const id = DEL_ID, row = DEL_ROW;
+  const mode = DEL_MODE, id = DEL_ID, row = DEL_ROW;
   closeDel();
+  if (mode === 'course') {
+    if (!id || !row) return;
+    const parent = row.parentNode, next = row.nextElementSibling;
+    row.remove();
+    LV.courses = (LV.courses || []).filter(c => c.id !== id);
+    if (LV.open === id) { LV.open = null; const vw = $('#lvVideos'); if (vw) vw.hidden = true; const fm = $('#lvForm'); if (fm) fm.hidden = true; }
+    try {
+      await apiJson('/api/admin-courses?id=' + encodeURIComponent(id), { method: 'DELETE' });
+      toast('تم حذف الكورس');
+    } catch (e) {
+      if (e.message === 'unauthorized') return;
+      toast('مش قادر أحذف الكورس');
+      if (next && next.parentNode) parent.insertBefore(row, next); else parent.appendChild(row);
+      LV.courses.push({ id: id });
+    }
+    return;
+  }
   if (!id || !row) return;
   const list = $('#lvVidList');
   const only = list.querySelectorAll('.lv-vid').length <= 1;

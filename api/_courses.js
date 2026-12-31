@@ -142,6 +142,17 @@ async function deleteVideo(id) {
   await store.d1('DELETE FROM videos WHERE id = ?', [id]);
 }
 
+async function deleteCourse(id) {
+  await ensure();
+  const vids = await store.d1('SELECT id FROM videos WHERE course_id = ?', [id]);
+  for (const v of vids) {
+    await store.d1('DELETE FROM questions WHERE video_id = ?', [v.id]);
+    await store.d1('DELETE FROM attempts WHERE video_id = ?', [v.id]);
+  }
+  await store.d1('DELETE FROM videos WHERE course_id = ?', [id]);
+  await store.d1('DELETE FROM courses WHERE id = ?', [id]);
+}
+
 /* ===== الأسئلة والمحاولات ===== */
 function parseJson(raw, fallback) {
   try { const v = raw ? JSON.parse(raw) : fallback; return v === null || v === undefined ? fallback : v; }
@@ -218,5 +229,5 @@ async function latestAttempt(videoId, accountId) {
   return { id: r.id, kind: r.kind, answers: parseJson(r.answers, {}), score: Number(r.score) || 0, total: Number(r.total) || 0, pending: Number(r.pending) || 0, createdAt: r.created_at };
 }
 
-module.exports = { ensure, listCourses, getCourse, saveCourse, listVideos, addVideo, deleteVideo, addVideoFile,
+module.exports = { ensure, listCourses, getCourse, saveCourse, deleteCourse, listVideos, addVideo, deleteVideo, addVideoFile,
   listQuestions, saveQuestion, deleteQuestion, reorderQuestions, saveAttempt, listAttempts, latestAttempt };
