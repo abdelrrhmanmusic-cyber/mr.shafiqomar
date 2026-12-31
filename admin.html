@@ -726,6 +726,17 @@ body{background:var(--bg)}
 .adm-btn svg{width:16px;height:16px}
 
 .adm-table-wrap{background:var(--surface);border:1px solid var(--line-soft);border-radius:16px;overflow:hidden}
+.pw-modal{position:fixed;inset:0;z-index:80;background:rgba(9,32,27,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.pw-modal[hidden]{display:none}
+.pw-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;width:100%;max-width:420px;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.pw-card h3{margin:0 0 6px;font-size:15.5px;font-family:var(--font-head)}
+.pw-hint{margin:0 0 12px;font-size:12.5px;color:var(--muted);line-height:1.8}
+.pw-row{display:flex;gap:8px;align-items:center}
+.pw-row .inp{flex:1 1 auto}
+.pw-done{margin-bottom:4px}
+.pw-copybox{display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.pw-copybox code{flex:1 1 auto;font-size:15px;letter-spacing:1px;direction:ltr;text-align:center;color:var(--text)}
+.pw-actions{display:flex;gap:8px;justify-content:flex-start;margin-top:14px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 thead th{background:var(--bg-alt);color:var(--text-2);font-weight:700;font-size:13px;text-align:right;padding:13px 14px;white-space:nowrap;border-bottom:1px solid var(--line-soft)}
 tbody td{padding:13px 14px;border-bottom:1px solid var(--line-soft);color:var(--text-2);vertical-align:middle}
@@ -784,13 +795,6 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
 .lv-vid b{display:block;font-size:13.5px}
 .lv-vid small{color:var(--muted);font-size:12px;display:block;word-break:break-all}
 .lv-empty{color:var(--muted);font-size:13.5px;padding:16px;border:1px dashed var(--line);border-radius:12px;text-align:center}
-
-  .lv-upload{margin-top:10px;display:flex;flex-direction:column;gap:8px}
-  .lv-filelabel{display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;background:#123D3D;color:#F3ECDC;border-radius:12px;padding:10px 16px;font-weight:700;width:fit-content}
-  .lv-filelabel:hover{opacity:.92}
-  .lv-upstatus{font-size:13px;color:#123D3D;opacity:.85}
-  .lv-progress{height:8px;background:#e7dfcc;border-radius:99px;overflow:hidden}
-  .lv-progress-fill{height:100%;width:0;background:#123D3D;transition:width .2s ease}
 </style>
 </head>
 <body>
@@ -875,6 +879,7 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
             <th>رقم الموبايل</th>
             <th>تاريخ التسجيل</th>
             <th>آخر دخول</th>
+            <th>باسورد</th>
           </tr>
         </thead>
         <tbody id="admBody"></tbody>
@@ -921,18 +926,10 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
             <div id="lvVidList"></div>
             <form id="lvVidForm" class="lv-vidform" novalidate>
               <input class="inp" id="lvVidTitle" placeholder="اسم الفيديو (اختياري)">
-              <input class="inp" id="lvVidUrl" type="url" placeholder="لينك الفيديو — YouTube أو Drive أو HLS/DASH أو mp4">
+              <input class="inp" id="lvVidUrl" type="url" placeholder="لينك الفيديو — YouTube أو Drive أو ملف mp4" required>
               <button class="btn btn-primary" type="submit">إضافة الفيديو</button>
             </form>
-            <div class="lv-upload">
-              <label class="btn lv-filelabel" for="lvVidFile">🎬 ارفع فيديو من الجهاز</label>
-              <input id="lvVidFile" type="file" accept="video/*,.m3u8,.mpd" multiple hidden>
-              <label class="btn lv-filelabel" for="lvVidFolder">📂 ارفع فولدر HLS كامل (master + الجودات)</label>
-              <input id="lvVidFolder" type="file" webkitdirectory directory multiple hidden>
-              <div class="lv-upstatus" id="lvUpStatus" hidden></div>
-              <div class="lv-progress" id="lvUpBarWrap" hidden><div class="lv-progress-fill" id="lvUpBar"></div></div>
-            </div>
-            <p class="adm-note">الرفع بيروح على Cloudflare R2 مباشرة من المتصفح، أو حط لينك جاهز فوق.</p>
+            <p class="adm-note">رفع ملف من الجهاز محتاج مساحة تخزين (R2 أو Cloudinary) — دلوقتي بيتحط لينك.</p>
           </div>
         </div>
       </div>
@@ -940,6 +937,25 @@ td.phone{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
   </section>
 
 </main>
+
+<div class="pw-modal" id="pwModal" hidden>
+  <div class="pw-card" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+    <h3 id="pwTitle">تغيير باسورد — <span id="pwName"></span></h3>
+    <p class="pw-hint">اكتب باسورد جديد للطالب، أو ولّد واحد بزرار «توليد».</p>
+    <div class="pw-row" id="pwRow">
+      <input class="inp" id="pwInput" type="text" placeholder="الباسورد الجديد (٦ حروف على الأقل)" autocomplete="off" spellcheck="false">
+      <button class="adm-btn" type="button" id="pwGen">توليد</button>
+    </div>
+    <div class="pw-done" id="pwDone" hidden>
+      <div class="pw-copybox"><code id="pwShown"></code><button class="adm-btn" type="button" id="pwCopy">نسخ</button></div>
+      <p class="pw-hint">الباسورد ده مش هيتعرض تاني — انسخه واديه للطالب.</p>
+    </div>
+    <div class="pw-actions">
+      <button class="btn btn-primary" type="button" id="pwSave">حفظ الباسورد</button>
+      <button class="adm-btn" type="button" id="pwClose">إغلاق</button>
+    </div>
+  </div>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -1025,10 +1041,72 @@ function render(rows, total){
       <td class="phone" data-label="رقم الموبايل">${esc('+' + (a.phone || ''))}</td>
       <td data-label="تاريخ التسجيل">${fmtDate(a.created_at)}</td>
       <td data-label="آخر دخول">${fmtDate(a.last_login)}</td>
+      <td data-label="باسورد"><button class="adm-btn pw-open" type="button" data-pw="${a.id}">تغيير الباسورد</button></td>
     </tr>`).join('');
+  $$('#admBody .pw-open').forEach(b => b.addEventListener('click', () => openPw(b.dataset.pw)));
 }
 
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+
+/* ===== تغيير باسورد طالب ===== */
+let PW_ID = null;
+function openPw(id){
+  const a = ACC_ROWS.find(x => x.id === id);
+  if (!a) return;
+  PW_ID = id;
+  $('#pwName').textContent = a.name || ('+' + a.phone);
+  $('#pwInput').value = '';
+  $('#pwRow').hidden = false;
+  $('#pwDone').hidden = true;
+  $('#pwShown').textContent = '';
+  $('#pwSave').disabled = false;
+  $('#pwSave').textContent = 'حفظ الباسورد';
+  $('#pwModal').hidden = false;
+  $('#pwInput').focus();
+}
+function closePw(){ $('#pwModal').hidden = true; PW_ID = null; }
+function genPw(){
+  const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const arr = new Uint32Array(10);
+  crypto.getRandomValues(arr);
+  let out = '';
+  for (let i = 0; i < arr.length; i++) out += chars[arr[i] % chars.length];
+  $('#pwInput').value = out;
+  $('#pwInput').focus();
+}
+$('#pwGen').addEventListener('click', genPw);
+$('#pwClose').addEventListener('click', closePw);
+$('#pwModal').addEventListener('click', e => { if (e.target === $('#pwModal')) closePw(); });
+$('#pwCopy').addEventListener('click', async () => {
+  const v = $('#pwShown').textContent;
+  try { await navigator.clipboard.writeText(v); toast('اتنسخ'); }
+  catch (e) { toast('انسخه يدوي'); }
+});
+$('#pwSave').addEventListener('click', async () => {
+  const val = $('#pwInput').value.trim();
+  if (val.length < 6){ toast('الباسورد لازم ٦ حروف على الأقل'); return; }
+  if (!PW_ID) return;
+  const btn = $('#pwSave'); btn.disabled = true; btn.textContent = 'بحفظ…';
+  try {
+    const token = sessionStorage.getItem(KEY);
+    const r = await fetch(API_BASE + '/api/admin-accounts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ id: PW_ID, password: val })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401){ sessionStorage.removeItem(KEY); closePw(); return showLogin(); }
+    if (!d || !d.ok){ toast(d && d.error === 'weak_password' ? 'الباسورد قصير' : 'مش قادر أغيّر الباسورد'); btn.disabled = false; btn.textContent = 'حفظ الباسورد'; return; }
+    $('#pwRow').hidden = true;
+    $('#pwShown').textContent = val;
+    $('#pwDone').hidden = false;
+    btn.textContent = 'تم ✓';
+    toast('اتغير باسورد ' + ($('#pwName').textContent || 'الطالب'));
+  } catch (e) {
+    toast('مش قادر أوصل للسيرفر');
+    btn.disabled = false; btn.textContent = 'حفظ الباسورد';
+  }
+});
 
 /* ===== دخول الأدمن ===== */
 let busy = false;
@@ -1241,71 +1319,6 @@ $('#lvVidForm').addEventListener('submit', async ev => {
     lvLoadCourses();
   } catch (e) { if (e.message !== 'unauthorized') toast('مش قادر أضيف الفيديو'); }
 });
-
-/* ===== رفع فيديوهات / فولدر HLS → R2 مباشرة (مش بيعدي على السيرفر) ===== */
-async function lvUploadFiles(list){
-  const files = Array.from(list || []);
-  if (!files.length) return;
-  if (!LV.open){ toast('اختار كورس الأول'); return; }
-  const status = $('#lvUpStatus'), bar = $('#lvUpBar'), wrap = $('#lvUpBarWrap');
-  status.hidden = false; wrap.hidden = false; bar.style.width = '0%';
-
-  const withDir = files.some(f => f.webkitRelativePath);
-  const rootName = withDir ? files[0].webkitRelativePath.split('/')[0] : '';
-  const rels = files.map(f => withDir ? f.webkitRelativePath.slice(rootName.length + 1) : f.name);
-  const batch = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const total = files.reduce((a, f) => a + f.size, 0) || 1;
-  const urls = {};
-  let done = 0;
-
-  try {
-    for (let i = 0; i < files.length; i++){
-      const f = files[i], rel = rels[i];
-      status.textContent = 'برفع ' + (i + 1) + '/' + files.length + ' — ' + rel;
-      const sig = await apiJson('/api/admin-videos?action=sign', { method:'POST', body:{
-        courseId: LV.open, batch, relPath: rel, contentType: f.type || 'application/octet-stream'
-      }});
-      await new Promise((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open('PUT', sig.uploadUrl);
-        xhr.setRequestHeader('Content-Type', f.type || 'application/octet-stream');
-        xhr.upload.onprogress = e => {
-          if (e.lengthComputable) bar.style.width = Math.min(100, Math.round((done + e.loaded) / total * 100)) + '%';
-        };
-        xhr.onload = () => (xhr.status >= 200 && xhr.status < 300) ? resolve() : reject(new Error('upload_' + xhr.status));
-        xhr.onerror = () => reject(new Error('upload_network'));
-        xhr.send(f);
-      });
-      done += f.size;
-      urls[rel] = sig.publicUrl;
-    }
-
-    let playRel = rels.find(r => /(^|\/)master\.m3u8$/i.test(r))
-      || rels.find(r => /\.m3u8$/i.test(r) && r.indexOf('/') === -1)
-      || rels.find(r => /\.m3u8$/i.test(r))
-      || rels.find(r => /\.mpd$/i.test(r))
-      || rels[0];
-
-    status.textContent = 'خلص الرفع، بسجّل الفيديو…';
-    const defTitle = withDir ? rootName : files[0].name;
-    await apiJson('/api/admin-videos', { method:'POST', body:{
-      courseId: LV.open, title: $('#lvVidTitle').value.trim() || defTitle, url: urls[playRel]
-    }});
-    toast(files.length > 1 ? 'تم رفع ' + files.length + ' ملف وإضافة الفيديو' : 'تم رفع الفيديو وإضافته');
-    $('#lvVidTitle').value = '';
-    bar.style.width = '100%';
-    status.textContent = 'تم ✓';
-    setTimeout(() => { status.hidden = true; wrap.hidden = true; }, 2500);
-    lvOpenVideos(LV.open);
-    lvLoadCourses();
-  } catch (e) {
-    status.textContent = (e.message === 'storage_not_configured')
-      ? 'الرفع مش متظبّط على السيرفر لسه — استخدم لينك'
-      : 'مش قادر أرفع (' + e.message + ')';
-  }
-}
-$('#lvVidFile').addEventListener('change', ev => { lvUploadFiles(ev.target.files); ev.target.value = ''; });
-$('#lvVidFolder').addEventListener('change', ev => { lvUploadFiles(ev.target.files); ev.target.value = ''; });
 
 function loadLevels(){
   lvRenderStages();
